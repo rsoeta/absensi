@@ -857,13 +857,19 @@ class Siswa extends BaseController
     {
         $this->checkAuth();
         $real_id = decrypt_url($id);
-        $row = $this->db->table('siswa')->where('siswa_id', $real_id)->get()->getRow();
+        $row = $this->db->table('siswa')
+            ->select('siswa.*, kelas.nama_kelas')
+            ->join('kelas', 'kelas.kelas_id = siswa.kelas_id', 'left')
+            ->where('siswa.siswa_id', $real_id)
+            ->get()
+            ->getRow();
 
         if ($row) {
             $data = [
                 'sett_apps'     => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
                 'nisn'          => $row->nisn,
                 'nama_siswa'    => $row->nama_siswa,
+                'nama_kelas'    => $row->nama_kelas ?? '',
                 'tempat_lahir'  => $row->tempat_lahir,
                 'tanggal_lahir' => $row->tanggal_lahir,
                 'alamat'        => $row->alamat,
@@ -887,7 +893,12 @@ class Siswa extends BaseController
             return redirect()->to('/siswa');
         }
 
-        $siswa_data = $this->db->table('siswa')->whereIn('siswa_id', $ids)->get()->getResult();
+        $siswa_data = $this->db->table('siswa')
+            ->select('siswa.*, kelas.nama_kelas')
+            ->join('kelas', 'kelas.kelas_id = siswa.kelas_id', 'left')
+            ->whereIn('siswa.siswa_id', $ids)
+            ->get()
+            ->getResult();
 
         $data = [
             'sett_apps' => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
@@ -913,7 +924,12 @@ class Siswa extends BaseController
         $ids = explode(',', $ids_string);
 
         // Ambil data siswa berdasarkan array ID yang dicentang
-        $siswa_data = $this->db->table('siswa')->whereIn('siswa_id', $ids)->get()->getResult();
+        $siswa_data = $this->db->table('siswa')
+            ->select('siswa.*, kelas.nama_kelas')
+            ->join('kelas', 'kelas.kelas_id = siswa.kelas_id', 'left')
+            ->whereIn('siswa.siswa_id', $ids)
+            ->get()
+            ->getResult();
 
         $data = [
             'sett_apps' => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
@@ -1014,7 +1030,12 @@ class Siswa extends BaseController
         // 2. LOGIKA UNTUK CETAK MASSAL (PDF / PRINT)
         // =======================================================
         if ($this->request->getPost('cetak') == 'Y') {
-            $siswa_data = $this->db->table('siswa')->whereIn('siswa_id', $id_siswa_array)->get()->getResult();
+            $siswa_data = $this->db->table('siswa')
+                ->select('siswa.*, kelas.nama_kelas')
+                ->join('kelas', 'kelas.kelas_id = siswa.kelas_id', 'left')
+                ->whereIn('siswa.siswa_id', $id_siswa_array)
+                ->get()
+                ->getResult();
 
             $data = [
                 'sett_apps' => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
