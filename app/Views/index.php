@@ -1,15 +1,34 @@
+<?php
+$namaSekolah = !empty($sett_apps->nama_sekolah)
+    ? (string) $sett_apps->nama_sekolah
+    : (!empty($sett_apps->nama_aplikasi) ? (string) $sett_apps->nama_aplikasi : 'Sistem Absensi Sekolah');
+$alamatSekolah = !empty($sett_apps->alamat_sekolah) ? (string) $sett_apps->alamat_sekolah : '';
+$kepalaSekolah = !empty($sett_apps->kepala_sekolah) ? (string) $sett_apps->kepala_sekolah : '';
+
+$logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
+$hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
+$logoUrl = $hasCustomLogo
+    ? base_url('assets/img/logo/' . rawurlencode($logoFile))
+    : base_url('assets/img/logo/default.png');
+
+$hasMap = (isset($geo_setting->latitude, $geo_setting->longitude)
+    && is_numeric($geo_setting->latitude)
+    && is_numeric($geo_setting->longitude));
+$mapLat = $hasMap ? (float) $geo_setting->latitude : null;
+$mapLng = $hasMap ? (float) $geo_setting->longitude : null;
+?>
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>DAARU ASY-SYIFA SMP/SMA MUHAMMADIYAH PAKENJENG</title>
+  <title><?= esc($namaSekolah) ?></title>
   <!-- Sisipkan kode favicon dinamis di sini -->
-  <?php if (isset($sett_apps) && !empty($sett_apps->logo_sekolah)) : ?>
-    <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo/' . $sett_apps->logo_sekolah) ?>">
+  <?php if ($hasCustomLogo) : ?>
+    <link rel="icon" type="image/png" href="<?= esc($logoUrl, 'attr') ?>">
   <?php else : ?>
-    <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo/default.png') ?>">
+    <link rel="icon" type="image/png" href="<?= esc(base_url('assets/img/logo/default.png'), 'attr') ?>">
   <?php endif; ?>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -269,8 +288,8 @@
 
   <!-- ====== HEADER ====== -->
   <header>
-    <img src="<?= base_url('assets/img/logo/File-250131-41bb13b44a.png'); ?>" alt="Logo Sekolah" class="logo">
-    <h1>DAARU ASY-SYIFA SMP/SMA MUHAMMADIYAH PAKENJENG</h1>
+    <img src="<?= esc($logoUrl, 'attr') ?>" alt="Logo <?= esc($namaSekolah, 'attr') ?>" class="logo">
+    <h1><?= esc($namaSekolah) ?></h1>
     <p>Mencetak Generasi Berakhlak Mulia, Cerdas, dan Berkemajuan</p>
   </header>
 
@@ -289,7 +308,7 @@
   <!-- ====== SEJARAH ====== -->
   <section id="sejarah">
     <h2>Sejarah</h2>
-    <p>DAARU ASY-SYIFA SMP/SMA MUHAMMADIYAH PAKENJENG berdiri untuk memberikan pendidikan berkualitas dengan landasan nilai-nilai Islam dan semangat kemajuan. Sejak awal berdiri, sekolah ini telah berkomitmen mencetak lulusan yang unggul dalam akademik maupun akhlak.</p>
+    <p><?= esc($namaSekolah) ?> berdiri untuk memberikan pendidikan berkualitas dengan landasan nilai-nilai Islam dan semangat kemajuan. Sejak awal berdiri, sekolah ini telah berkomitmen mencetak lulusan yang unggul dalam akademik maupun akhlak.</p>
   </section>
 
   <!-- ====== FASILITAS ====== -->
@@ -386,18 +405,21 @@
   <!-- ====== KONTAK ====== -->
   <section id="kontak">
     <h2>Kontak</h2>
-    <p><strong>Alamat:</strong> Kp. Pasirlangu Desa Pasirlangu, Pakenjeng, Garut, Jawa Barat</p>
-    <p><strong>WhatsApp:</strong> <a href="https://wa.me/6289506021190" target="_blank">+62 895-0602-1190</a></p>
-    <p><strong>Email:</strong> <a href="mailto:ppmahaddaaruasysyifapakenjeng@gmail.com">ppmahaddaaruasysyifapakenjeng@gmail.com</a></p>
+    <p><strong>Alamat:</strong> <?= $alamatSekolah !== '' ? esc($alamatSekolah) : '-' ?></p>
+    <?php if ($kepalaSekolah !== '') : ?>
+      <p><strong>Kepala Sekolah:</strong> <?= esc($kepalaSekolah) ?></p>
+    <?php endif; ?>
 
-    <div class="map-responsive">
-      <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d19038.710286115445!2d107.6333703!3d-7.4546706!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e6620489584a00b%3A0x4cc4109046cf9ee7!2sSMA%20Muhammadiyah%20Pakenjeng!5e1!3m2!1sen!2sid!4v1788707827452!5m2!1sen!2sid" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    </div>
+    <?php if ($hasMap) : ?>
+      <div class="map-responsive">
+        <iframe src="<?= esc('https://maps.google.com/maps?q=' . $mapLat . ',' . $mapLng . '&z=16&output=embed', 'attr') ?>" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    <?php endif; ?>
   </section>
 
   <!-- ====== FOOTER ====== -->
   <footer>
-    <p>&copy; 2026 DAARU ASY-SYIFA SMP/SMA MUHAMMADIYAH PAKENJENG. All rights reserved.</p>
+    <p>&copy; <?= date('Y') ?> <?= esc($namaSekolah) ?>. All rights reserved.</p>
   </footer>
 
   <!-- ====== SLIDER SCRIPT ====== -->

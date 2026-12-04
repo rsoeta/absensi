@@ -83,6 +83,7 @@ jobs:
             --include='/public/assets/img/siswa/default.png' \
             --include='/public/assets/img/guru/default.png' \
             --include='/public/assets/img/pegawai/default.png' \
+            --include='/public/assets/img/logo/default.png' \
             --include='/public/assets/audio/popup.mp3' \
             --include='/public/assets/audio/popup.ogg' \
             --include='/writable/cache/index.html' \

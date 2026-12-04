@@ -6,6 +6,31 @@ class Home extends BaseController
 {
     public function index(): string
     {
-        return view('index');
+        $settApps = null;
+        $geoSetting = null;
+
+        try {
+            $db = \Config\Database::connect();
+
+            // Hanya ambil kolom publik yang aman (jangan ekspos token_fonnte / kredensial lain)
+            $settApps = $db->table('app_setting')
+                ->select('nama_aplikasi, nama_sekolah, kepala_sekolah, alamat_sekolah, logo_sekolah, tema_aplikasi')
+                ->where('id', 1)
+                ->get()
+                ->getRow();
+
+            $geoSetting = $db->table('absen_geolocation')
+                ->select('latitude, longitude')
+                ->where('id', 1)
+                ->get()
+                ->getRow();
+        } catch (\Throwable $e) {
+            log_message('error', 'Gagal memuat pengaturan beranda: ' . $e->getMessage());
+        }
+
+        return view('index', [
+            'sett_apps'   => $settApps,
+            'geo_setting' => $geoSetting,
+        ]);
     }
 }
