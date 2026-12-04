@@ -138,6 +138,7 @@ writable/session/*
 public/assets/audio/*
 public/assets/img/izin/*
 public/assets/img/banner/*
+public/assets/img/landing/*
 public/temp_doc/*
 error_log
 

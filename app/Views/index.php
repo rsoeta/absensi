@@ -1,9 +1,23 @@
 <?php
+$cfg = $cfg ?? [];
+
 $namaSekolah = !empty($sett_apps->nama_sekolah)
     ? (string) $sett_apps->nama_sekolah
     : (!empty($sett_apps->nama_aplikasi) ? (string) $sett_apps->nama_aplikasi : 'Sistem Absensi Sekolah');
 $alamatSekolah = !empty($sett_apps->alamat_sekolah) ? (string) $sett_apps->alamat_sekolah : '';
 $kepalaSekolah = !empty($sett_apps->kepala_sekolah) ? (string) $sett_apps->kepala_sekolah : '';
+
+$tagline = !empty($cfg['landing_tagline'])
+    ? (string) $cfg['landing_tagline']
+    : 'Mencetak Generasi Berakhlak Mulia, Cerdas, dan Berkemajuan';
+$sejarahText = !empty($cfg['landing_sejarah'])
+    ? (string) $cfg['landing_sejarah']
+    : $namaSekolah . ' berdiri untuk memberikan pendidikan berkualitas dengan landasan nilai-nilai Islam dan semangat kemajuan. Sejak awal berdiri, sekolah ini telah berkomitmen mencetak lulusan yang unggul dalam akademik maupun akhlak.';
+
+$warnaUtama = (!empty($cfg['landing_warna_utama']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_utama']))
+    ? $cfg['landing_warna_utama'] : '#003366';
+$warnaAksen = (!empty($cfg['landing_warna_aksen']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_aksen']))
+    ? $cfg['landing_warna_aksen'] : '#ffd700';
 
 $logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
 $hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
@@ -21,6 +35,73 @@ $hasMap = (isset($geo_setting->latitude, $geo_setting->longitude)
     && is_numeric($geo_setting->longitude));
 $mapLat = $hasMap ? (float) $geo_setting->latitude : null;
 $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
+
+$showSection = static function (string $key) use ($cfg): bool {
+    return ($cfg[$key] ?? 'Ya') !== 'Tidak';
+};
+
+$waDigits = !empty($cfg['landing_wa']) ? preg_replace('/\D+/', '', (string) $cfg['landing_wa']) : '';
+$publicEmail = (!empty($cfg['landing_email']) && filter_var($cfg['landing_email'], FILTER_VALIDATE_EMAIL))
+    ? (string) $cfg['landing_email'] : '';
+
+$safeUrl = static function (?string $url): string {
+    $url = trim((string) $url);
+    if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+        return '';
+    }
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    return in_array($scheme, ['http', 'https'], true) ? $url : '';
+};
+
+$igUrl = $safeUrl($cfg['landing_instagram'] ?? '');
+$fbUrl = $safeUrl($cfg['landing_facebook'] ?? '');
+$ytUrl = $safeUrl($cfg['landing_youtube'] ?? '');
+
+$fasilitasList = !empty($fasilitas) ? $fasilitas : [
+    (object) ['judul' => 'Laboratorium Komputer', 'ringkasan' => 'Dilengkapi komputer modern untuk menunjang pembelajaran.'],
+    (object) ['judul' => 'Perpustakaan', 'ringkasan' => 'Koleksi buku yang lengkap dan nyaman untuk belajar.'],
+    (object) ['judul' => 'Lapangan Olahraga', 'ringkasan' => 'Sarana olahraga untuk mendukung kesehatan siswa.'],
+];
+
+$programList = !empty($program) ? $program : [
+    (object) ['judul' => 'Program Tahfidz', 'ringkasan' => 'Mendorong siswa untuk menghafal Al-Qur’an.'],
+    (object) ['judul' => 'Program Literasi', 'ringkasan' => 'Melatih kemampuan menulis, membaca, dan berpikir kritis.'],
+    (object) ['judul' => 'Program Sains', 'ringkasan' => 'Mengembangkan kreativitas dan inovasi dalam bidang sains.'],
+];
+
+$ekstrakurikulerList = !empty($ekstrakurikuler) ? $ekstrakurikuler : [
+    (object) ['judul' => 'Pramuka', 'ringkasan' => 'Melatih kedisiplinan dan kemandirian siswa.'],
+    (object) ['judul' => 'Futsal', 'ringkasan' => 'Mengembangkan bakat olahraga dan sportivitas.'],
+    (object) ['judul' => 'English Club', 'ringkasan' => 'Meningkatkan kemampuan bahasa Inggris siswa.'],
+];
+
+$galeriSlides = [];
+if (!empty($galeri)) {
+    foreach ($galeri as $g) {
+        $gFile = basename((string) ($g->gambar ?? ''));
+        if ($gFile !== '' && is_file(FCPATH . 'assets/img/landing/' . $gFile)) {
+            $galeriSlides[] = [
+                'url'   => base_url('assets/img/landing/' . rawurlencode($gFile)),
+                'judul' => (string) ($g->judul ?? 'Galeri Sekolah'),
+            ];
+        }
+    }
+} else {
+    $fallbackGallery = [
+        ['file' => 'FB_IMG_1788706313421.jpg', 'judul' => 'Foto Lingkungan 1'],
+        ['file' => 'FB_IMG_1788706315549.jpg', 'judul' => 'Foto Lingkungan 2'],
+        ['file' => 'FB_IMG_1788706321016.jpg', 'judul' => 'Foto Guru 1'],
+        ['file' => 'FB_IMG_1788706323802.jpg', 'judul' => 'Foto Guru 2'],
+    ];
+    foreach ($fallbackGallery as $fg) {
+        if (is_file(FCPATH . 'assets/img/web/' . $fg['file'])) {
+            $galeriSlides[] = [
+                'url'   => base_url('assets/img/web/' . $fg['file']),
+                'judul' => $fg['judul'],
+            ];
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -40,6 +121,11 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --primary-color: <?= esc($warnaUtama, 'css') ?>;
+      --accent-color: <?= esc($warnaAksen, 'css') ?>;
+    }
+
     /* ====== RESET & GLOBAL ====== */
     * {
       margin: 0;
@@ -58,7 +144,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
     h2 {
       text-align: center;
       margin: 30px 0 15px;
-      color: #003366;
+      color: var(--primary-color);
       font-size: clamp(1.5rem, 4vw, 2rem);
     }
 
@@ -91,7 +177,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
 
     /* ====== NAVBAR RESPONSIVE ====== */
     nav {
-      background: #003366;
+      background: var(--primary-color);
       padding: 10px 5px;
       text-align: center;
       position: sticky;
@@ -100,12 +186,10 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
       white-space: nowrap;
       overflow-x: auto;
       scrollbar-width: none;
-      /* Firefox */
     }
 
     nav::-webkit-scrollbar {
       display: none;
-      /* Chrome, Safari, Opera */
     }
 
     nav a {
@@ -119,7 +203,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
     }
 
     nav a:hover {
-      color: #ffd700;
+      color: var(--accent-color);
     }
 
     /* ====== SECTION & GRID ====== */
@@ -147,6 +231,8 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
       border-radius: 10px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
       transition: transform 0.3s;
+      display: flex;
+      flex-direction: column;
     }
 
     .card:hover {
@@ -155,7 +241,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
 
     .card h3 {
       font-size: 1.15rem;
-      color: #003366;
+      color: var(--primary-color);
       margin-bottom: 8px;
     }
 
@@ -165,11 +251,40 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
       text-align: left;
     }
 
+    .news-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .news-date {
+      font-size: 0.8rem;
+      color: #777;
+      margin-bottom: 6px;
+    }
+
+    .btn-read {
+      display: inline-block;
+      margin-top: auto;
+      padding-top: 12px;
+      color: var(--primary-color);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .btn-read:hover {
+      text-decoration: underline;
+    }
+
     /* ====== GALERI SLIDER ====== */
     .gallery {
       padding: 40px 15px;
       background: #f1f3f5;
       text-align: center;
+      max-width: 100%;
     }
 
     .slider-container {
@@ -190,6 +305,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
     .slide {
       min-width: 100%;
       box-sizing: border-box;
+      position: relative;
     }
 
     .slide img {
@@ -201,12 +317,25 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
       border-radius: 10px;
     }
 
+    .slide-caption {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
     .prev,
     .next {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      background: rgba(0, 51, 102, 0.7);
+      background: var(--primary-color);
+      opacity: 0.85;
       color: #fff;
       border: none;
       padding: 10px 14px;
@@ -227,19 +356,36 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
     /* ====== KONTAK & MAPS ====== */
     #kontak p {
       text-align: center;
-      margin-bottom: 5px;
-      font-size: 0.9rem;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
     }
 
     #kontak p:first-of-type {
       margin-top: 10px;
     }
 
+    .social-links {
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .social-links a {
+      display: inline-block;
+      margin: 4px 8px;
+      color: var(--primary-color);
+      font-weight: 600;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .social-links a:hover {
+      text-decoration: underline;
+    }
+
     .map-responsive {
       position: relative;
       overflow: hidden;
       padding-bottom: 56.25%;
-      /* Rasio 16:9 */
       height: 0;
       margin-top: 20px;
       border-radius: 10px;
@@ -257,7 +403,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
 
     /* ====== FOOTER ====== */
     footer {
-      background: #003366;
+      background: var(--primary-color);
       color: white;
       text-align: center;
       padding: 20px 15px;
@@ -294,132 +440,157 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
   <header>
     <img src="<?= esc($logoUrl, 'attr') ?>" alt="Logo <?= esc($namaSekolah, 'attr') ?>" class="logo">
     <h1><?= esc($namaSekolah) ?></h1>
-    <p>Mencetak Generasi Berakhlak Mulia, Cerdas, dan Berkemajuan</p>
+    <p><?= esc($tagline) ?></p>
   </header>
 
   <!-- ====== NAVBAR (Scrollable di Mobile) ====== -->
   <nav>
-    <a href="#sejarah">Sejarah</a>
-    <a href="#fasilitas">Fasilitas</a>
-    <a href="#program">Program</a>
-    <a href="#ekstrakurikuler">Ekstrakurikuler</a>
-    <a href="#gallery">Galeri</a>
-    <a href="#berita">Berita</a>
-    <a href="#kontak">Kontak</a>
+    <?php if ($showSection('landing_show_sejarah')) : ?><a href="#sejarah">Sejarah</a><?php endif; ?>
+    <?php if ($showSection('landing_show_fasilitas')) : ?><a href="#fasilitas">Fasilitas</a><?php endif; ?>
+    <?php if ($showSection('landing_show_program')) : ?><a href="#program">Program</a><?php endif; ?>
+    <?php if ($showSection('landing_show_ekstrakurikuler')) : ?><a href="#ekstrakurikuler">Ekstrakurikuler</a><?php endif; ?>
+    <?php if ($showSection('landing_show_galeri') && !empty($galeriSlides)) : ?><a href="#gallery">Galeri</a><?php endif; ?>
+    <?php if ($showSection('landing_show_berita')) : ?><a href="#berita">Berita</a><?php endif; ?>
+    <?php if ($showSection('landing_show_kontak')) : ?><a href="#kontak">Kontak</a><?php endif; ?>
     <a href="<?= base_url('auth'); ?>">Login</a>
   </nav>
 
   <!-- ====== SEJARAH ====== -->
-  <section id="sejarah">
-    <h2>Sejarah</h2>
-    <p><?= esc($namaSekolah) ?> berdiri untuk memberikan pendidikan berkualitas dengan landasan nilai-nilai Islam dan semangat kemajuan. Sejak awal berdiri, sekolah ini telah berkomitmen mencetak lulusan yang unggul dalam akademik maupun akhlak.</p>
-  </section>
+  <?php if ($showSection('landing_show_sejarah')) : ?>
+    <section id="sejarah">
+      <h2>Sejarah</h2>
+      <p><?= nl2br(esc($sejarahText)) ?></p>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== FASILITAS ====== -->
-  <section id="fasilitas">
-    <h2>Fasilitas</h2>
-    <div class="card-grid">
-      <div class="card">
-        <h3>Laboratorium Komputer</h3>
-        <p>Dilengkapi komputer modern untuk menunjang pembelajaran.</p>
+  <?php if ($showSection('landing_show_fasilitas')) : ?>
+    <section id="fasilitas">
+      <h2>Fasilitas</h2>
+      <div class="card-grid">
+        <?php foreach ($fasilitasList as $item) : ?>
+          <div class="card">
+            <h3><?= esc($item->judul) ?></h3>
+            <p><?= nl2br(esc($item->ringkasan ?? '')) ?></p>
+          </div>
+        <?php endforeach; ?>
       </div>
-      <div class="card">
-        <h3>Perpustakaan</h3>
-        <p>Koleksi buku yang lengkap dan nyaman untuk belajar.</p>
-      </div>
-      <div class="card">
-        <h3>Lapangan Olahraga</h3>
-        <p>Sarana olahraga untuk mendukung kesehatan siswa.</p>
-      </div>
-    </div>
-  </section>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== PROGRAM ====== -->
-  <section id="program">
-    <h2>Program Unggulan</h2>
-    <div class="card-grid">
-      <div class="card">
-        <h3>Program Tahfidz</h3>
-        <p>Mendorong siswa untuk menghafal Al-Qur’an.</p>
+  <?php if ($showSection('landing_show_program')) : ?>
+    <section id="program">
+      <h2>Program Unggulan</h2>
+      <div class="card-grid">
+        <?php foreach ($programList as $item) : ?>
+          <div class="card">
+            <h3><?= esc($item->judul) ?></h3>
+            <p><?= nl2br(esc($item->ringkasan ?? '')) ?></p>
+          </div>
+        <?php endforeach; ?>
       </div>
-      <div class="card">
-        <h3>Program Literasi</h3>
-        <p>Melatih kemampuan menulis, membaca, dan berpikir kritis.</p>
-      </div>
-      <div class="card">
-        <h3>Program Sains</h3>
-        <p>Mengembangkan kreativitas dan inovasi dalam bidang sains.</p>
-      </div>
-    </div>
-  </section>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== EKSTRAKURIKULER ====== -->
-  <section id="ekstrakurikuler">
-    <h2>Ekstrakurikuler</h2>
-    <div class="card-grid">
-      <div class="card">
-        <h3>Pramuka</h3>
-        <p>Melatih kedisiplinan dan kemandirian siswa.</p>
+  <?php if ($showSection('landing_show_ekstrakurikuler')) : ?>
+    <section id="ekstrakurikuler">
+      <h2>Ekstrakurikuler</h2>
+      <div class="card-grid">
+        <?php foreach ($ekstrakurikulerList as $item) : ?>
+          <div class="card">
+            <h3><?= esc($item->judul) ?></h3>
+            <p><?= nl2br(esc($item->ringkasan ?? '')) ?></p>
+          </div>
+        <?php endforeach; ?>
       </div>
-      <div class="card">
-        <h3>Futsal</h3>
-        <p>Mengembangkan bakat olahraga dan sportivitas.</p>
-      </div>
-      <div class="card">
-        <h3>English Club</h3>
-        <p>Meningkatkan kemampuan bahasa Inggris siswa.</p>
-      </div>
-    </div>
-  </section>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== GALERI (SLIDER) ====== -->
-  <section id="gallery" class="gallery">
-    <h2>Galeri Sekolah</h2>
-    <div class="slider-container">
-      <div class="slider">
-        <div class="slide"><img src="<?= base_url('assets/img/web/FB_IMG_1788706313421.jpg'); ?>" alt="Foto Lingkungan 1"></div>
-        <div class="slide"><img src="<?= base_url('assets/img/web/FB_IMG_1788706315549.jpg'); ?>" alt="Foto Lingkungan 2"></div>
-        <div class="slide"><img src="<?= base_url('assets/img/web/FB_IMG_1788706321016.jpg'); ?>" alt="Foto Guru 1"></div>
-        <div class="slide"><img src="<?= base_url('assets/img/web/FB_IMG_1788706323802.jpg'); ?>" alt="Foto Guru 2"></div>
+  <?php if ($showSection('landing_show_galeri') && !empty($galeriSlides)) : ?>
+    <section id="gallery" class="gallery">
+      <h2>Galeri Sekolah</h2>
+      <div class="slider-container">
+        <div class="slider">
+          <?php foreach ($galeriSlides as $slide) : ?>
+            <div class="slide">
+              <img src="<?= esc($slide['url'], 'attr') ?>" alt="<?= esc($slide['judul'], 'attr') ?>">
+              <?php if ($slide['judul'] !== '') : ?>
+                <div class="slide-caption"><?= esc($slide['judul']) ?></div>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <?php if (count($galeriSlides) > 1) : ?>
+          <button class="prev" aria-label="Slide sebelumnya">&#10094;</button>
+          <button class="next" aria-label="Slide berikutnya">&#10095;</button>
+        <?php endif; ?>
       </div>
-      <button class="prev">&#10094;</button>
-      <button class="next">&#10095;</button>
-    </div>
-  </section>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== BERITA ====== -->
-  <section id="berita">
-    <h2>Berita Terbaru</h2>
-    <div class="card-grid">
-      <div class="card">
-        <h3>Prestasi Olimpiade</h3>
-        <p>Siswa meraih medali emas dalam Olimpiade Sains tingkat kabupaten.</p>
-      </div>
-      <div class="card">
-        <h3>Pengajian Akbar</h3>
-        <p>Kegiatan rutin untuk memperkuat iman dan ukhuwah Islamiyah.</p>
-      </div>
-      <div class="card">
-        <h3>Peresmian Gedung Baru</h3>
-        <p>Gedung laboratorium baru diresmikan untuk menunjang pembelajaran.</p>
-      </div>
-    </div>
-  </section>
+  <?php if ($showSection('landing_show_berita')) : ?>
+    <section id="berita">
+      <h2>Berita Terbaru</h2>
+      <?php if (!empty($berita)) : ?>
+        <div class="card-grid">
+          <?php foreach ($berita as $b) : ?>
+            <?php
+            $bFile = !empty($b->gambar) ? basename((string) $b->gambar) : '';
+            $hasThumb = ($bFile !== '' && is_file(FCPATH . 'assets/img/landing/' . $bFile));
+            ?>
+            <div class="card">
+              <?php if ($hasThumb) : ?>
+                <img src="<?= esc(base_url('assets/img/landing/' . rawurlencode($bFile)), 'attr') ?>" alt="<?= esc($b->judul, 'attr') ?>" class="news-thumb">
+              <?php endif; ?>
+              <?php if (!empty($b->tanggal)) : ?>
+                <div class="news-date"><?= esc(date('d M Y', strtotime($b->tanggal))) ?></div>
+              <?php endif; ?>
+              <h3><?= esc($b->judul) ?></h3>
+              <p><?= esc($b->ringkasan ?? '') ?></p>
+              <a href="<?= base_url('berita/' . (int) $b->id) ?>" class="btn-read">Baca Selengkapnya &rarr;</a>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php else : ?>
+        <p style="text-align:center; color:#666;">Belum ada berita terbaru yang dipublikasikan.</p>
+      <?php endif; ?>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== KONTAK ====== -->
-  <section id="kontak">
-    <h2>Kontak</h2>
-    <p><strong>Alamat:</strong> <?= $alamatSekolah !== '' ? esc($alamatSekolah) : '-' ?></p>
-    <?php if ($kepalaSekolah !== '') : ?>
-      <p><strong>Kepala Sekolah:</strong> <?= esc($kepalaSekolah) ?></p>
-    <?php endif; ?>
+  <?php if ($showSection('landing_show_kontak')) : ?>
+    <section id="kontak">
+      <h2>Kontak</h2>
+      <p><strong>Alamat:</strong> <?= $alamatSekolah !== '' ? esc($alamatSekolah) : '-' ?></p>
+      <?php if ($kepalaSekolah !== '') : ?>
+        <p><strong>Kepala Sekolah:</strong> <?= esc($kepalaSekolah) ?></p>
+      <?php endif; ?>
+      <?php if ($waDigits !== '') : ?>
+        <p><strong>WhatsApp:</strong> <a href="<?= esc('https://wa.me/' . $waDigits, 'attr') ?>" target="_blank" rel="noopener noreferrer">+<?= esc($waDigits) ?></a></p>
+      <?php endif; ?>
+      <?php if ($publicEmail !== '') : ?>
+        <p><strong>Email:</strong> <a href="<?= esc('mailto:' . $publicEmail, 'attr') ?>"><?= esc($publicEmail) ?></a></p>
+      <?php endif; ?>
 
-    <?php if ($hasMap) : ?>
-      <div class="map-responsive">
-        <iframe src="<?= esc('https://maps.google.com/maps?q=' . $mapLat . ',' . $mapLng . '&z=16&output=embed', 'attr') ?>" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </div>
-    <?php endif; ?>
-  </section>
+      <?php if ($igUrl !== '' || $fbUrl !== '' || $ytUrl !== '') : ?>
+        <div class="social-links">
+          <?php if ($igUrl !== '') : ?><a href="<?= esc($igUrl, 'attr') ?>" target="_blank" rel="noopener noreferrer">Instagram</a><?php endif; ?>
+          <?php if ($fbUrl !== '') : ?><a href="<?= esc($fbUrl, 'attr') ?>" target="_blank" rel="noopener noreferrer">Facebook</a><?php endif; ?>
+          <?php if ($ytUrl !== '') : ?><a href="<?= esc($ytUrl, 'attr') ?>" target="_blank" rel="noopener noreferrer">YouTube</a><?php endif; ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if ($hasMap) : ?>
+        <div class="map-responsive">
+          <iframe src="<?= esc('https://maps.google.com/maps?q=' . $mapLat . ',' . $mapLng . '&z=16&output=embed', 'attr') ?>" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+      <?php endif; ?>
+    </section>
+  <?php endif; ?>
 
   <!-- ====== FOOTER ====== -->
   <footer>
@@ -428,29 +599,31 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
 
   <!-- ====== SLIDER SCRIPT ====== -->
   <script>
-    let currentIndex = 0;
     const slides = document.querySelectorAll(".slide");
     const slider = document.querySelector(".slider");
+    const nextBtn = document.querySelector(".next");
+    const prevBtn = document.querySelector(".prev");
 
-    function showSlide(index) {
-      if (index >= slides.length) currentIndex = 0;
-      else if (index < 0) currentIndex = slides.length - 1;
-      else currentIndex = index;
+    if (slider && slides.length > 1) {
+      let currentIndex = 0;
 
-      slider.style.transform = `translateX(${-currentIndex * 100}%)`;
+      function showSlide(index) {
+        if (index >= slides.length) currentIndex = 0;
+        else if (index < 0) currentIndex = slides.length - 1;
+        else currentIndex = index;
+
+        slider.style.transform = `translateX(${-currentIndex * 100}%)`;
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => showSlide(currentIndex + 1));
+      }
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => showSlide(currentIndex - 1));
+      }
+
+      setInterval(() => showSlide(currentIndex + 1), 4000);
     }
-
-    document.querySelector(".next").addEventListener("click", () => {
-      showSlide(currentIndex + 1);
-    });
-    document.querySelector(".prev").addEventListener("click", () => {
-      showSlide(currentIndex - 1);
-    });
-
-    // Auto slide
-    setInterval(() => {
-      showSlide(currentIndex + 1);
-    }, 4000);
   </script>
 
 </body>

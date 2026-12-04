@@ -119,6 +119,7 @@ jobs:
             --exclude='/public/assets/img/user/*' \
             --exclude='/public/assets/img/logo/*' \
             --exclude='/public/assets/img/banner/*' \
+            --exclude='/public/assets/img/landing/*' \
             --exclude='/public/assets/img/kartu/*' \
             --exclude='/public/assets/img/login-bg/*' \
             --exclude='/public/assets/img/absen/*' \
@@ -231,7 +232,7 @@ jobs:
             DEPLOY_DIR="$1"
             cd "$DEPLOY_DIR"
 
-            mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/temp_doc temp_doc public/assets/img/banner
+            mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/temp_doc temp_doc public/assets/img/banner public/assets/img/landing
 
             if [ -f .env ]; then
               chmod 600 .env

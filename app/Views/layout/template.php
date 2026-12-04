@@ -397,6 +397,7 @@
                     // Kelompokkan pengecekan URL agar HTML tetap bersih dan mudah dibaca
                     $isSettingActive = url_is('user*')
                         || url_is('app_setting*')
+                        || url_is('landing_page*')
                         || url_is('halaman_absensi*')
                         || url_is('absen_geolocation*')
                         || url_is('pengumuman*')
@@ -419,6 +420,11 @@
                             <div class="menu-item <?= url_is('app_setting*') ? 'active' : '' ?>">
                                 <a href="<?= base_url('app_setting/update/' . encrypt_url(1)) ?>" class="menu-link">
                                     <div class="menu-text">Aplikasi</div>
+                                </a>
+                            </div>
+                            <div class="menu-item <?= url_is('landing_page*') ? 'active' : '' ?>">
+                                <a href="<?= base_url('landing_page') ?>" class="menu-link">
+                                    <div class="menu-text">Kelola Landing Page</div>
                                 </a>
                             </div>
                             <div class="menu-item <?= url_is('halaman_absensi*') ? 'active' : '' ?>">

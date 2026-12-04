@@ -4,6 +4,7 @@ use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
+$routes->get('berita/(:num)', 'Home::berita/$1');
 // Rute Absensi Utama
 $routes->get('absensi', 'Absensi::index');
 $routes->post('absensi/un_lock', 'Absensi::un_lock');
@@ -62,6 +63,14 @@ $routes->get('dashboard_user/get_chart_user', 'Dashboard_user::get_chart_user');
 // Rute App Setting
 $routes->get('app_setting/update/(:any)', 'App_setting::update/$1');
 $routes->post('app_setting/update_action', 'App_setting::update_action');
+
+// Rute Kelola Landing Page (Admin)
+$routes->get('landing_page', 'Landing_page::index');
+$routes->post('landing_page/save_profil', 'Landing_page::save_profil');
+$routes->post('landing_page/save_item', 'Landing_page::save_item');
+$routes->post('landing_page/delete_item/(:num)', 'Landing_page::delete_item/$1');
+$routes->post('landing_page/save_galeri', 'Landing_page::save_galeri');
+$routes->post('landing_page/delete_galeri/(:num)', 'Landing_page::delete_galeri/$1');
 
 // Rute Pengaturan Sistem
 $routes->get('absen_geolocation/update/(:any)', 'Absen_geolocation::update/$1');
