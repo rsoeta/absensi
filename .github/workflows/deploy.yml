@@ -1,0 +1,219 @@
+name: Deploy to Rumahweb Shared Hosting
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build & Deploy (CodeIgniter 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2 & Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, gd, zip, xml, dom, fileinfo, iconv, mysqli
+          tools: composer:v2
+
+      - name: Validate composer.json & PHP syntax
+        run: |
+          composer validate --no-check-publish --no-check-all
+          find app public -type f -name "*.php" -print0 | xargs -0 -n1 -P4 php -l
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install production dependencies
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - name: Configure SSH authentication & known hosts
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          for var in SSH_HOST SSH_PORT SSH_USER SSH_PRIVATE_KEY DEPLOY_PATH; do
+            if [ -z "${!var}" ]; then
+              echo "::error::GitHub Secret ${var} belum diisi atau kosong."
+              exit 1
+            fi
+          done
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Pre-flight check on server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" << 'EOF'
+            set -euo pipefail
+            DEPLOY_DIR="$1"
+
+            if [ ! -d "$DEPLOY_DIR" ]; then
+              echo "::error::Direktori target tidak ditemukan di server: ${DEPLOY_DIR}"
+              exit 1
+            fi
+
+            if ! command -v rsync >/dev/null 2>&1; then
+              echo "::error::Perintah 'rsync' tidak tersedia di server."
+              exit 1
+            fi
+
+            if [ ! -f "${DEPLOY_DIR}/.env" ]; then
+              echo "::warning::File .env belum ada di ${DEPLOY_DIR}. Pastikan .env production dibuat manual di server."
+            else
+              echo "Pre-flight OK: direktori target, rsync, dan .env tersedia."
+            fi
+          EOF
+
+      - name: Zero-downtime sync via rsync
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          DEPLOY_TARGET="${DEPLOY_PATH%/}/"
+          rsync -rlz --checksum --delay-updates --delete-delay --no-perms --omit-dir-times --human-readable --stats \
+            -e "ssh -p ${SSH_PORT} -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            --include='/public/assets/img/siswa/default.png' \
+            --include='/public/assets/img/guru/default.png' \
+            --include='/public/assets/img/pegawai/default.png' \
+            --include='/public/assets/audio/popup.mp3' \
+            --include='/public/assets/audio/popup.ogg' \
+            --include='/writable/cache/index.html' \
+            --include='/writable/logs/index.html' \
+            --include='/writable/session/index.html' \
+            --include='/writable/uploads/index.html' \
+            --include='/writable/debugbar/index.html' \
+            --exclude='/.env' \
+            --exclude='/.htaccess' \
+            --exclude='/.well-known/' \
+            --exclude='/cgi-bin/' \
+            --exclude='error_log' \
+            --exclude='/.git/' \
+            --exclude='/.github/' \
+            --exclude='/.gitignore' \
+            --exclude='/tests/' \
+            --exclude='/phpunit.dist.xml' \
+            --exclude='/builds' \
+            --exclude='/notes.txt' \
+            --exclude='/README.md' \
+            --exclude='/docs/' \
+            --exclude='/LICENSE' \
+            --exclude='/env' \
+            --exclude='/state/' \
+            --exclude='/writable/cache/*' \
+            --exclude='/writable/logs/*' \
+            --exclude='/writable/session/*' \
+            --exclude='/writable/uploads/*' \
+            --exclude='/writable/debugbar/*' \
+            --exclude='/public/assets/img/siswa/*' \
+            --exclude='/public/assets/img/guru/*' \
+            --exclude='/public/assets/img/pegawai/*' \
+            --exclude='/public/assets/img/user/*' \
+            --exclude='/public/assets/img/logo/*' \
+            --exclude='/public/assets/img/kartu/*' \
+            --exclude='/public/assets/img/login-bg/*' \
+            --exclude='/public/assets/img/absen/*' \
+            --exclude='/public/assets/img/izin/*' \
+            --exclude='/public/assets/img/qr/*' \
+            --exclude='/public/assets/assets/img/izin/*' \
+            --exclude='/public/assets/bukti_absen/*' \
+            --exclude='/public/assets/audio/*' \
+            --exclude='/public/assets/downloads/*' \
+            --exclude='/public/temp_doc/*' \
+            --exclude='/temp_doc/*' \
+            ./ "${SSH_USER}@${SSH_HOST}:${DEPLOY_TARGET}"
+
+      - name: Post-deploy finalization & graceful LiteSpeed refresh
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" << 'EOF'
+            set -euo pipefail
+            DEPLOY_DIR="$1"
+            cd "$DEPLOY_DIR"
+
+            mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/temp_doc temp_doc
+
+            if [ -f .env ]; then
+              chmod 600 .env
+            fi
+
+            chmod -R u+rwX,go+rX,go-w writable
+
+            PHP_BIN=""
+            for candidate in /usr/local/bin/ea-php83 /usr/local/bin/ea-php82 /opt/alt/php83/usr/bin/php /opt/alt/php82/usr/bin/php php82 php; do
+              if command -v "$candidate" >/dev/null 2>&1; then
+                if "$candidate" -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' >/dev/null 2>&1; then
+                  PHP_BIN="$candidate"
+                  break
+                fi
+              fi
+            done
+
+            if [ -n "$PHP_BIN" ]; then
+              echo "Menjalankan spark cache:clear dengan $PHP_BIN"
+              "$PHP_BIN" spark cache:clear || echo "::warning::spark cache:clear gagal, silakan cek .env atau log CI4."
+            else
+              echo "::notice::PHP CLI >= 8.2 tidak terdeteksi di server, melewati spark cache:clear."
+            fi
+
+            if [ -f public/.htaccess ]; then
+              touch public/.htaccess
+              echo "LiteSpeed graceful refresh dipicu via touch public/.htaccess."
+            fi
+          EOF
+
+      - name: Post-deploy HTTP health check (optional)
+        if: ${{ secrets.APP_URL != '' }}
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          echo "Memeriksa respons HTTP dari ${APP_URL}..."
+          curl -fsSIL --max-time 15 "$APP_URL"
+
+      - name: Cleanup SSH credentials
+        if: always()
+        run: rm -rf ~/.ssh/deploy_key ~/.ssh/known_hosts
