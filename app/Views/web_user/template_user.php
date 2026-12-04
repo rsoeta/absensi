@@ -154,6 +154,7 @@ $segment2 = $request->getUri()->getTotalSegments() >= 2 ? $request->getUri()->ge
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="<?= base_url() ?>assets/plugins/bootstrap3-wysihtml5-bower/dist/bootstrap3-wysihtml5.all.min.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.8/js/select2.min.js"></script>
+	<?= view('partials/custom_typography') ?>
 </head>
 
 <body>

@@ -4,11 +4,47 @@ namespace App\Controllers;
 
 class App_setting extends BaseController
 {
+    private const ALLOWED_HEADING_FONTS = [
+        'Plus Jakarta Sans',
+        'Poppins',
+        'Inter',
+        'Montserrat',
+        'Outfit',
+        'Nunito',
+        'Merriweather',
+        'Amiri',
+    ];
+
+    private const ALLOWED_BODY_FONTS = [
+        'Inter',
+        'Plus Jakarta Sans',
+        'Poppins',
+        'Roboto',
+        'Open Sans',
+        'Nunito',
+        'Lato',
+    ];
+
     protected $db;
 
     public function __construct()
     {
         $this->db = \Config\Database::connect();
+    }
+
+    private function upsertConfig(string $namaConfig, string $value): void
+    {
+        $existing = $this->db->table('config')->where('nama_config', $namaConfig)->get()->getRow();
+        if ($existing) {
+            $this->db->table('config')
+                ->where('id_config', $existing->id_config)
+                ->update(['value' => $value]);
+        } else {
+            $this->db->table('config')->insert([
+                'nama_config' => $namaConfig,
+                'value'       => $value,
+            ]);
+        }
     }
 
     /**
@@ -63,7 +99,29 @@ class App_setting extends BaseController
 
         $real_id = decrypt_url($id);
         $row = $this->db->table('app_setting')->where('id', $real_id)->get()->getRow();
-        $bannerRow = $this->db->table('config')->select('value')->where('nama_config', 'banner_landing')->get()->getRow();
+        $configRows = $this->db->table('config')
+            ->select('nama_config, value')
+            ->whereIn('nama_config', ['banner_landing', 'app_font_heading', 'app_font_body', 'app_font_size'])
+            ->get()
+            ->getResultArray();
+        $configMap = [];
+        foreach ($configRows as $cfg) {
+            $configMap[$cfg['nama_config']] = $cfg['value'];
+        }
+
+        $fontHeading = $configMap['app_font_heading'] ?? 'Plus Jakarta Sans';
+        if (!in_array($fontHeading, self::ALLOWED_HEADING_FONTS, true)) {
+            $fontHeading = 'Plus Jakarta Sans';
+        }
+
+        $fontBody = $configMap['app_font_body'] ?? 'Inter';
+        if (!in_array($fontBody, self::ALLOWED_BODY_FONTS, true)) {
+            $fontBody = 'Inter';
+        }
+
+        $fontSize = isset($configMap['app_font_size']) && is_numeric($configMap['app_font_size'])
+            ? max(12, min(18, (int) $configMap['app_font_size']))
+            : 14;
 
         if ($row) {
             // Di dalam fungsi update()
@@ -78,7 +136,10 @@ class App_setting extends BaseController
                 'tema_aplikasi'     => $row->tema_aplikasi ?? 'default',
                 'alamat_sekolah'    => $row->alamat_sekolah ?? '',
                 'logo_sekolah'      => $row->logo_sekolah ?? '',
-                'banner_landing'    => $bannerRow->value ?? '',
+                'banner_landing'    => $configMap['banner_landing'] ?? '',
+                'app_font_heading'  => $fontHeading,
+                'app_font_body'     => $fontBody,
+                'app_font_size'     => $fontSize,
                 'wa_blast'          => $row->wa_blast ?? '',
                 'token_fonnte'      => $row->token_fonnte ?? '',
                 'template_notif_wa' => $row->template_notif_wa ?? '',
@@ -169,6 +230,23 @@ class App_setting extends BaseController
         ];
 
         $this->db->table('app_setting')->where('id', $id)->update($data);
+
+        // Simpan pengaturan custom font & ukuran font dasar pada tabel config
+        $postedHeading = trim((string) $this->request->getPost('app_font_heading'));
+        $postedBody    = trim((string) $this->request->getPost('app_font_body'));
+        $postedSize    = (int) $this->request->getPost('app_font_size');
+
+        $safeHeading = in_array($postedHeading, self::ALLOWED_HEADING_FONTS, true)
+            ? $postedHeading
+            : 'Plus Jakarta Sans';
+        $safeBody = in_array($postedBody, self::ALLOWED_BODY_FONTS, true)
+            ? $postedBody
+            : 'Inter';
+        $safeSize = ($postedSize >= 12 && $postedSize <= 18) ? $postedSize : 14;
+
+        $this->upsertConfig('app_font_heading', $safeHeading);
+        $this->upsertConfig('app_font_body', $safeBody);
+        $this->upsertConfig('app_font_size', (string) $safeSize);
 
         // Proses upload & simpan banner halaman landing pada tabel config
         if ($bannerCheck['ext'] !== null && $bannerFile && $bannerFile->isValid() && !$bannerFile->hasMoved()) {

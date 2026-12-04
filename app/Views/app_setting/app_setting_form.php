@@ -91,6 +91,85 @@
                                     </select>
                                 </td>
                             </tr>
+                            <?php
+                            $fontHeadingAktif = $app_font_heading ?? 'Plus Jakarta Sans';
+                            $fontBodyAktif    = $app_font_body ?? 'Inter';
+                            $fontSizeAktif    = (int) ($app_font_size ?? 14);
+                            $headingOptions   = [
+                                'Plus Jakarta Sans' => 'Plus Jakarta Sans (Modern Akademik - Default)',
+                                'Poppins'           => 'Poppins (Tegas & Geometris)',
+                                'Inter'             => 'Inter (Bersih & Minimalis)',
+                                'Montserrat'        => 'Montserrat (Elegan & Lebar)',
+                                'Outfit'            => 'Outfit (Modern & Ringkas)',
+                                'Nunito'            => 'Nunito (Ramah & Bulat)',
+                                'Merriweather'      => 'Merriweather (Serif Klasik Akademik)',
+                                'Amiri'             => 'Amiri (Klasik Islami / Naskh)',
+                            ];
+                            $bodyOptions = [
+                                'Inter'             => 'Inter (Standar UI & Tabel - Default)',
+                                'Plus Jakarta Sans' => 'Plus Jakarta Sans (Serasi & Modern)',
+                                'Poppins'           => 'Poppins (Ringan & Jelas)',
+                                'Roboto'            => 'Roboto (Standar Android/Google)',
+                                'Open Sans'         => 'Open Sans (Mudah Dibaca)',
+                                'Nunito'            => 'Nunito (Lembut & Nyaman)',
+                                'Lato'              => 'Lato (Profesional & Rapi)',
+                            ];
+                            $sizeOptions = [
+                                12 => '12px (Sangat Padat / Compact)',
+                                13 => '13px (Padat)',
+                                14 => '14px (Standar / Direkomendasikan)',
+                                15 => '15px (Sedang)',
+                                16 => '16px (Besar & Nyaman)',
+                                17 => '17px (Lebih Besar)',
+                                18 => '18px (Ekstra Besar / Aksesibilitas)',
+                            ];
+                            ?>
+                            <tr>
+                                <td width='200'>Font Judul (Heading)</td>
+                                <td>
+                                    <select name="app_font_heading" id="app_font_heading" class="form-control">
+                                        <?php foreach ($headingOptions as $val => $label) : ?>
+                                            <option value="<?= esc($val) ?>" <?= ($fontHeadingAktif === $val) ? 'selected' : '' ?>><?= esc($label) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <small class="text-muted">Diterapkan pada judul halaman, heading section, dan judul kartu.</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td width='200'>Font Teks / Isi (Body &amp; Tabel)</td>
+                                <td>
+                                    <select name="app_font_body" id="app_font_body" class="form-control">
+                                        <?php foreach ($bodyOptions as $val => $label) : ?>
+                                            <option value="<?= esc($val) ?>" <?= ($fontBodyAktif === $val) ? 'selected' : '' ?>><?= esc($label) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <small class="text-muted">Diterapkan pada paragraf, tabel data, input formulir, dan menu.</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td width='200'>Ukuran Font Dasar</td>
+                                <td>
+                                    <select name="app_font_size" id="app_font_size" class="form-control">
+                                        <?php foreach ($sizeOptions as $val => $label) : ?>
+                                            <option value="<?= $val ?>" <?= ($fontSizeAktif === $val) ? 'selected' : '' ?>><?= esc($label) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <small class="text-muted">Mengatur ukuran teks dasar aplikasi secara global (12px–18px).</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td width='200'>Pratinjau Tipografi</td>
+                                <td>
+                                    <div id="font-live-preview" style="border: 1px solid var(--mia-border, #E2E8F0); border-radius: 10px; padding: 14px 16px; background: var(--mia-bg-light, #F8FAF9);">
+                                        <div id="preview-heading-text" style="font-weight: 700; font-size: 1.25em; margin-bottom: 4px; color: var(--mia-primary, #00703C);">
+                                            SMA Persis Pakenjeng — Sistem Absensi &amp; Profil Sekolah
+                                        </div>
+                                        <p id="preview-body-text" style="margin: 0; color: var(--mia-text-main, #1E293B); line-height: 1.55;">
+                                            Contoh tampilan teks isi, daftar kehadiran siswa, dan formulir administrasi dengan ukuran <strong id="preview-size-label"><?= $fontSizeAktif ?>px</strong>.
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
                             <tr>
                                 <td></td>
                                 <td>
@@ -104,5 +183,51 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var headingSelect = document.getElementById('app_font_heading');
+    var bodySelect    = document.getElementById('app_font_body');
+    var sizeSelect    = document.getElementById('app_font_size');
+    var previewBox    = document.getElementById('font-live-preview');
+    var previewHead   = document.getElementById('preview-heading-text');
+    var previewBody   = document.getElementById('preview-body-text');
+    var previewSize   = document.getElementById('preview-size-label');
+
+    if (!headingSelect || !bodySelect || !sizeSelect || !previewBox) return;
+
+    var loadedFonts = {};
+    function loadGoogleFont(fontName) {
+        if (!fontName || loadedFonts[fontName]) return;
+        loadedFonts[fontName] = true;
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fontName).replace(/%20/g, '+') + ':wght@400;500;600;700&display=swap';
+        document.head.appendChild(link);
+    }
+
+    function updateFontPreview() {
+        var hFont = headingSelect.value || 'Plus Jakarta Sans';
+        var bFont = bodySelect.value || 'Inter';
+        var fSize = parseInt(sizeSelect.value, 10) || 14;
+
+        loadGoogleFont(hFont);
+        loadGoogleFont(bFont);
+
+        previewHead.style.fontFamily = "'" + hFont + "', sans-serif";
+        previewBody.style.fontFamily = "'" + bFont + "', sans-serif";
+        previewBox.style.fontSize    = fSize + 'px';
+        previewBody.style.fontSize   = fSize + 'px';
+        if (previewSize) {
+            previewSize.textContent = fSize + 'px';
+        }
+    }
+
+    headingSelect.addEventListener('change', updateFontPreview);
+    bodySelect.addEventListener('change', updateFontPreview);
+    sizeSelect.addEventListener('change', updateFontPreview);
+    updateFontPreview();
+});
+</script>
 
 <?= $this->endSection() ?>

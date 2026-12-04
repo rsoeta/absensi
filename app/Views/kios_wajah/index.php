@@ -108,6 +108,7 @@
             width: 100%;
         }
     </style>
+    <?= view('partials/custom_typography') ?>
 </head>
 
 <body onload="tampilkanwaktu();setInterval('tampilkanwaktu()', 1000);">

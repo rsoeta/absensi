@@ -147,6 +147,7 @@
             font-weight: 500;
         }
     </style>
+    <?= view('partials/custom_typography') ?>
 </head>
 
 <body onload="tampilkanwaktu();setInterval('tampilkanwaktu()', 1000);">

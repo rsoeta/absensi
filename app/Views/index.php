@@ -736,6 +736,7 @@ $safeBannerUrl = htmlspecialchars(str_replace(['(', ')', '\\', "\r", "\n"], '', 
       }
     }
   </style>
+  <?= view('partials/custom_typography') ?>
 </head>
 
 <body>

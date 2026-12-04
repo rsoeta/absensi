@@ -351,6 +351,7 @@ if ($hasThumb) {
       }
     }
   </style>
+  <?= view('partials/custom_typography') ?>
 </head>
 
 <body>
