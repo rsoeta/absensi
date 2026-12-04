@@ -42,7 +42,7 @@
 													<?php
 													echo anchor(site_url('jenjang/update/' . encrypt_url($jenjang->jenjang_id)), '<i class="fas fa-pencil-alt" aria-hidden="true"></i>', 'class="btn btn-primary btn-sm update_data"');
 													echo '  ';
-													echo anchor(site_url('jenjang/delete/' . encrypt_url($jenjang->jenjang_id)), '<i class="fas fa-trash-alt" aria-hidden="true"></i>', 'class="btn btn-danger btn-sm delete_data" Delete', 'onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
+													echo anchor(site_url('jenjang/delete/' . encrypt_url($jenjang->jenjang_id)), '<i class="fas fa-trash-alt" aria-hidden="true"></i>', ['class' => 'btn btn-danger btn-sm delete_data', 'onclick' => "return swalConfirmLink(event, this, 'Yakin ingin menghapus data ini?')"]);
 													?>
 												</td>
 											</tr>

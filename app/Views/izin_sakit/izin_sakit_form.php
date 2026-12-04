@@ -111,7 +111,11 @@
         var pathFile = inputFile.value;
         var ekstensiOk = /(\.jpg|\.jpeg|\.png|\.pdf)$/i;
         if (!ekstensiOk.exec(pathFile)) {
-            alert('Silakan upload file yang memiliki ekstensi .jpeg / .jpg / .png / .pdf');
+            Swal.fire({
+                icon: 'warning',
+                title: 'Format File Tidak Sesuai',
+                text: 'Silakan upload file yang memiliki ekstensi .jpeg / .jpg / .png / .pdf'
+            });
             inputFile.value = '';
             return false;
         }

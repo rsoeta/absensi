@@ -30,7 +30,7 @@
 										<td><?= $jenjang->nama_jenjang ?></td>
 										<td class="text-center">
 											<a href="<?= base_url('jenjang/update/' . encrypt_url($jenjang->jenjang_id)) ?>" class="btn btn-primary btn-sm"><i class="fas fa-pencil-alt"></i></a>
-											<a href="<?= base_url('jenjang/delete/' . encrypt_url($jenjang->jenjang_id)) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Yakin hapus data ini?')"><i class="fas fa-trash-alt"></i></a>
+											<a href="<?= base_url('jenjang/delete/' . encrypt_url($jenjang->jenjang_id)) ?>" class="btn btn-danger btn-sm" onclick="return swalConfirmLink(event, this, 'Yakin hapus data ini?')"><i class="fas fa-trash-alt"></i></a>
 										</td>
 									</tr>
 								<?php endforeach; ?>

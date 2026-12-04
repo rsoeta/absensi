@@ -102,7 +102,7 @@
                                         <td><?php echo $sett_mapel->nama_tahun_ajaran ?></td>
                                         <td>
                                             <?php
-                                            echo anchor(site_url('sett_mapel/delete/' . encrypt_url($sett_mapel->sett_mapel_id)), '<i class="fas fa-trash-alt" aria-hidden="true"></i>', 'class="btn btn-danger btn-sm delete_data" Delete', 'onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
+                                            echo anchor(site_url('sett_mapel/delete/' . encrypt_url($sett_mapel->sett_mapel_id)), '<i class="fas fa-trash-alt" aria-hidden="true"></i>', ['class' => 'btn btn-danger btn-sm delete_data', 'onclick' => "return swalConfirmLink(event, this, 'Yakin ingin menghapus data ini?')"]);
                                             ?>
                                         </td>
                                     </tr>

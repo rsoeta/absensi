@@ -137,7 +137,7 @@
 										<td class="text-center">
 											<a href="<?= base_url('pegawai/cetak/' . encrypt_url($pegawai->pegawai_id)) ?>" target="_blank" class="btn btn-white btn-sm"><i class="fas fa-print"></i></a>
 											<a href="<?= base_url('pegawai/update/' . encrypt_url($pegawai->pegawai_id)) ?>" class="btn btn-primary btn-sm"><i class="fas fa-pencil-alt"></i></a>
-											<a href="<?= base_url('pegawai/delete/' . encrypt_url($pegawai->pegawai_id)) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Apakah Anda Yakin?')"><i class="fas fa-trash-alt"></i></a>
+											<a href="<?= base_url('pegawai/delete/' . encrypt_url($pegawai->pegawai_id)) ?>" class="btn btn-danger btn-sm" onclick="return swalConfirmLink(event, this, 'Apakah Anda Yakin?')"><i class="fas fa-trash-alt"></i></a>
 										</td>
 									</tr>
 								<?php endforeach; ?>

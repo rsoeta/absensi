@@ -112,7 +112,7 @@
 		<div class="panel-body">
 			<div class="mb-3">
 				<a href="<?= base_url('izin_sakit/create') ?>" class="btn btn-danger btn-sm"><i class="fas fa-plus-square"></i> Tambah Data</a>
-				<a href="<?= base_url('izin_sakit/approved_all_data') ?>" onclick="return confirm('Yakin ingin menyetujui (Approve) SEMUA pengajuan yang berstatus Waiting?');" class="btn btn-success btn-sm"><i class="fa fa-check-double"></i> Approve Semua (Waiting)</a>
+				<a href="<?= base_url('izin_sakit/approved_all_data') ?>" onclick="return swalConfirmLink(event, this, 'Yakin ingin menyetujui (Approve) SEMUA pengajuan yang berstatus Waiting?', { title: 'Approve Semua', confirmText: 'Ya, Approve Semua', confirmColor: '#198754' });" class="btn btn-success btn-sm"><i class="fa fa-check-double"></i> Approve Semua (Waiting)</a>
 			</div>
 
 			<div class="table-responsive">
@@ -196,7 +196,7 @@
 									<?php if ($izin_sakit->status == 'Waiting') : ?>
 										<button type="button" class="open-AddModal btn btn-success btn-sm mb-1" data-izin_sakit_id="<?= $izin_sakit->izin_sakit_id ?>" data-bs-toggle="modal" data-bs-target="#modal-dialog2"><i class="fas fa-edit"></i> Keputusan</button>
 										<a href="<?= base_url('izin_sakit/update/' . encrypt_url($izin_sakit->izin_sakit_id)) ?>" class="btn btn-primary btn-sm mb-1"><i class="fas fa-pencil-alt"></i></a>
-										<a href="<?= base_url('izin_sakit/delete/' . encrypt_url($izin_sakit->izin_sakit_id)) ?>" class="btn btn-danger btn-sm mb-1" onclick="return confirm('Yakin hapus data ini?');"><i class="fas fa-trash-alt"></i></a>
+										<a href="<?= base_url('izin_sakit/delete/' . encrypt_url($izin_sakit->izin_sakit_id)) ?>" class="btn btn-danger btn-sm mb-1" onclick="return swalConfirmLink(event, this, 'Yakin hapus data ini?');"><i class="fas fa-trash-alt"></i></a>
 									<?php else : ?>
 										<button disabled class="btn btn-secondary btn-sm mb-1"><i class="fas fa-lock"></i> Terkunci</button>
 									<?php endif; ?>

@@ -55,7 +55,7 @@
                                 </td>
                                 <td><?= date('d F Y H:i:s', strtotime($notif->tanggal)) ?></td>
                                 <td class="text-center">
-                                    <a href="<?= base_url('notif_siswa/delete/' . encrypt_url($notif->notif_siswa_id)) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Yakin ingin menghapus riwayat notifikasi ini?')">
+                                    <a href="<?= base_url('notif_siswa/delete/' . encrypt_url($notif->notif_siswa_id)) ?>" class="btn btn-danger btn-sm" onclick="return swalConfirmLink(event, this, 'Yakin ingin menghapus riwayat notifikasi ini?')">
                                         <i class="fas fa-trash-alt"></i>
                                     </a>
                                 </td>

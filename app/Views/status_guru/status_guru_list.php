@@ -30,7 +30,7 @@
 										<td><?= $status_guru->nama_status_guru ?></td>
 										<td class="text-center">
 											<a href="<?= base_url('status_guru/update/' . encrypt_url($status_guru->status_guru_id)) ?>" class="btn btn-primary btn-sm"><i class="fas fa-pencil-alt"></i></a>
-											<a href="<?= base_url('status_guru/delete/' . encrypt_url($status_guru->status_guru_id)) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Yakin hapus data ini?')"><i class="fas fa-trash-alt"></i></a>
+											<a href="<?= base_url('status_guru/delete/' . encrypt_url($status_guru->status_guru_id)) ?>" class="btn btn-danger btn-sm" onclick="return swalConfirmLink(event, this, 'Yakin hapus data ini?')"><i class="fas fa-trash-alt"></i></a>
 										</td>
 									</tr>
 								<?php endforeach; ?>

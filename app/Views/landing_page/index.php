@@ -329,7 +329,7 @@ $isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') =
                                                     </td>
                                                     <td>
                                                         <a href="<?= base_url('landing_page?tab=galeri&edit_galeri=' . (int) $g->id) ?>" class="btn btn-xs btn-warning"><i class="fas fa-edit"></i> Edit</a>
-                                                        <form action="<?= base_url('landing_page/delete_galeri/' . (int) $g->id) ?>" method="post" class="d-inline" onsubmit="return confirm('Hapus foto galeri ini?')">
+                                                        <form action="<?= base_url('landing_page/delete_galeri/' . (int) $g->id) ?>" method="post" class="d-inline" onsubmit="return swalConfirmForm(event, this, 'Hapus foto galeri ini?')">
                                                             <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                                         </form>
                                                     </td>
@@ -471,7 +471,7 @@ $isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') =
                                                             <a href="<?= base_url('berita/' . (int) $item->id) ?>" target="_blank" class="btn btn-xs btn-info text-white"><i class="fas fa-eye"></i> Baca</a>
                                                         <?php endif; ?>
                                                         <a href="<?= base_url('landing_page?tab=' . $tab . '&edit_item=' . (int) $item->id) ?>" class="btn btn-xs btn-warning"><i class="fas fa-edit"></i> Edit</a>
-                                                        <form action="<?= base_url('landing_page/delete_item/' . (int) $item->id) ?>" method="post" class="d-inline" onsubmit="return confirm('Hapus item ini?')">
+                                                        <form action="<?= base_url('landing_page/delete_item/' . (int) $item->id) ?>" method="post" class="d-inline" onsubmit="return swalConfirmForm(event, this, 'Hapus item ini?')">
                                                             <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                                         </form>
                                                     </td>

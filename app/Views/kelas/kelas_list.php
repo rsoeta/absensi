@@ -34,7 +34,7 @@
 										<td><?= $kelas->nama_guru ?></td>
 										<td class="text-center">
 											<a href="<?= base_url('kelas/update/' . encrypt_url($kelas->kelas_id)) ?>" class="btn btn-primary btn-sm"><i class="fas fa-pencil-alt"></i></a>
-											<a href="<?= base_url('kelas/delete/' . encrypt_url($kelas->kelas_id)) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Yakin hapus data ini?')"><i class="fas fa-trash-alt"></i></a>
+											<a href="<?= base_url('kelas/delete/' . encrypt_url($kelas->kelas_id)) ?>" class="btn btn-danger btn-sm" onclick="return swalConfirmLink(event, this, 'Yakin hapus data ini?')"><i class="fas fa-trash-alt"></i></a>
 										</td>
 									</tr>
 								<?php endforeach; ?>

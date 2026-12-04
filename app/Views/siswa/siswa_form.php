@@ -197,7 +197,11 @@
 		var pathFile = inputFile.value;
 		var ekstensiOk = /(\.jpg|\.jpeg|\.png)$/i;
 		if (!ekstensiOk.exec(pathFile)) {
-			alert('Hanya diperbolehkan .jpeg/.jpg/.png');
+			Swal.fire({
+				icon: 'warning',
+				title: 'Format File Tidak Sesuai',
+				text: 'Hanya diperbolehkan .jpeg/.jpg/.png'
+			});
 			inputFile.value = '';
 			return false;
 		}

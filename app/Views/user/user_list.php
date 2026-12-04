@@ -243,7 +243,7 @@
                                             <?php if (!$is_me): ?>
                                                 <a href="<?= base_url('user/delete/' . encrypt_url($user->user_id)) ?>" 
                                                    class="btn btn-sm btn-outline-danger py-1 px-2" 
-                                                   onclick="return confirm('Apakah Anda yakin ingin menghapus akun admin ini?')" 
+                                                   onclick="return swalConfirmLink(event, this, 'Apakah Anda yakin ingin menghapus akun admin ini?')" 
                                                    title="Hapus Admin">
                                                     <i class="fas fa-trash-alt"></i>
                                                 </a>

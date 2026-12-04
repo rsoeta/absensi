@@ -74,7 +74,23 @@
 			url: '<?php echo site_url('tahun_ajaran/deteksi_tahun_ajaran/') ?>' + tgl_awal + '/' + tgl_akhir + '/1/' + $('#tahun_ajaran_id').val(),
 			type: 'GET',
 			success: function(data) {
-				alert(data);
+				const msg = String(data || '').trim();
+				if (!msg) return;
+				const lower = msg.toLowerCase();
+				let icon = 'info';
+				let title = 'Informasi';
+				if (/(gagal|error|salah|bentrok|sudah ada)/.test(lower)) {
+					icon = 'error';
+					title = 'Peringatan';
+				} else if (/(berhasil|sukses)/.test(lower)) {
+					icon = 'success';
+					title = 'Berhasil';
+				}
+				Swal.fire({
+					icon: icon,
+					title: title,
+					text: msg
+				});
 			}
 		});
 	});

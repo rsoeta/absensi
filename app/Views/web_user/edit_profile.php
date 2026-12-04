@@ -104,7 +104,11 @@ $level_id = session()->get('level_id');
 		var ekstensiOk = /(\.jpg|\.jpeg|\.png)$/i;
 
 		if (!ekstensiOk.exec(pathFile)) {
-			alert('Silakan upload file yang memiliki ekstensi .jpeg/.jpg/.png');
+			Swal.fire({
+				icon: 'warning',
+				title: 'Format File Tidak Sesuai',
+				text: 'Silakan upload file yang memiliki ekstensi .jpeg/.jpg/.png'
+			});
 			inputFile.value = '';
 			return false;
 		} else {

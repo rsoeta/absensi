@@ -48,7 +48,7 @@
                                                 </td>
                                                 <?php if (session()->get('level_id') != 1) : ?>
                                                     <td>
-                                                        <a href="<?= base_url('absen_mapel/delete/' . encrypt_url($absen_mapel->set_mapel_id) . '/' . encrypt_url($absen_mapel->tanggal)) ?>" class="btn btn-danger btn-sm delete_data" onclick="return confirm('Yakin ingin menghapus data absen tanggal ini?')">
+                                                        <a href="<?= base_url('absen_mapel/delete/' . encrypt_url($absen_mapel->set_mapel_id) . '/' . encrypt_url($absen_mapel->tanggal)) ?>" class="btn btn-danger btn-sm delete_data" onclick="return swalConfirmLink(event, this, 'Yakin ingin menghapus data absen tanggal ini?')">
                                                             <i class="fas fa-trash-alt"></i> Hapus
                                                         </a>
                                                     </td>

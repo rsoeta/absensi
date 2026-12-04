@@ -29,7 +29,7 @@
                                 <td><?= $hari_libur->keterangan ?></td>
                                 <td class="text-center" width="150px">
                                     <a href="<?= base_url('hari_libur/update/' . encrypt_url($hari_libur->hari_libur_id)) ?>" class="btn btn-primary btn-sm"><i class="fas fa-pencil-alt"></i></a>
-                                    <a href="<?= base_url('hari_libur/delete/' . encrypt_url($hari_libur->hari_libur_id)) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Apakah Anda Yakin?')"><i class="fas fa-trash-alt"></i></a>
+                                    <a href="<?= base_url('hari_libur/delete/' . encrypt_url($hari_libur->hari_libur_id)) ?>" class="btn btn-danger btn-sm" onclick="return swalConfirmLink(event, this, 'Apakah Anda Yakin?')"><i class="fas fa-trash-alt"></i></a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

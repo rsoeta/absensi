@@ -126,7 +126,11 @@ $segment2 = $request->getUri()->getTotalSegments() >= 2 ? $request->getUri()->ge
 		var pathFile = inputFile.value;
 		var ekstensiOk = /(\.jpg|\.jpeg|\.png|\.pdf|\.doc|\.docx)$/i;
 		if (!ekstensiOk.exec(pathFile)) {
-			alert('Silakan upload file yang memiliki ekstensi .jpeg/.jpg/.png/.pdf/.doc/.docx');
+			Swal.fire({
+				icon: 'warning',
+				title: 'Format File Tidak Sesuai',
+				text: 'Silakan upload file yang memiliki ekstensi .jpeg/.jpg/.png/.pdf/.doc/.docx'
+			});
 			inputFile.value = '';
 			return false;
 		}

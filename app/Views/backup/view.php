@@ -17,7 +17,7 @@
 
 
               <center>
-                <a href="<?= site_url() ;?>backup/file" class="btn btn-primary btn-raised btn-lg" onclick="alert()"><i class="fa fa-download"></i> Back Up DataBase</a>
+                <a href="<?= site_url() ;?>backup/file" class="btn btn-primary btn-raised btn-lg" onclick="showBackupNotice()"><i class="fa fa-download"></i> Back Up DataBase</a>
               </center>
                 </div>
 
@@ -26,7 +26,14 @@
         </div>
 
 <script type="text/javascript">
-  function alert() {
+  function showBackupNotice() {
     $("#alert-box").css({"display":"block"});
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: 'success',
+        title: 'Berhasil',
+        text: 'Berhasil mencadangkan database'
+      });
+    }
   }
 </script>

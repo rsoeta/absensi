@@ -62,7 +62,7 @@
 								<input class="form-check-input" type="checkbox" name="notify" id="notify" checked>
 								<label class="form-check-label text-dark fw-bold" style="font-size: 13px;" for="notify">Notif Hapus?</label>
 							</div>
-							<button type="submit" name="hapus" value="Y" class="btn btn-danger btn-sm" onclick="return confirm('Yakin hapus data siswa terpilih?');"><i class="fa fa-trash"></i> Hapus</button>
+							<button type="submit" name="hapus" value="Y" class="btn btn-danger btn-sm" onclick="return swalConfirmSubmitButton(event, this, 'Yakin hapus data siswa terpilih?');"><i class="fa fa-trash"></i> Hapus</button>
 							<button type="submit" name="cetak" value="Y" class="btn btn-white btn-sm" formtarget="_blank"><i class="fa fa-print"></i> Cetak</button>
 							<button type="submit" name="download" value="Y" class="btn btn-success btn-sm" formtarget="_blank"><i class="fa fa-download"></i> Download</button>
 						</div>
