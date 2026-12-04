@@ -20,7 +20,53 @@ $tabLabels = [
     'galeri'          => 'Galeri Slider',
     'berita'          => 'Berita Terbaru',
 ];
+
+$isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') === 'muhammadiyah');
 ?>
+
+<style>
+    .landing-cms-tabs {
+        border-bottom: 2px solid <?= $isLightTheme ? '#123e87' : 'rgba(255, 255, 255, 0.2)' ?> !important;
+        gap: 6px;
+    }
+
+    .landing-cms-tabs .nav-link {
+        border: 1px solid <?= $isLightTheme ? '#cbd5e1' : 'rgba(255, 255, 255, 0.22)' ?> !important;
+        border-bottom: none !important;
+        background-color: <?= $isLightTheme ? '#eef2f7' : 'rgba(255, 255, 255, 0.08)' ?> !important;
+        color: <?= $isLightTheme ? '#123e87' : '#f1f5f9' ?> !important;
+        font-weight: 600;
+        border-radius: 6px 6px 0 0;
+        padding: 8px 14px;
+        transition: all 0.2s ease;
+    }
+
+    .landing-cms-tabs .nav-link:hover {
+        background-color: <?= $isLightTheme ? '#dce5f2' : 'rgba(255, 255, 255, 0.18)' ?> !important;
+        color: <?= $isLightTheme ? '#0b285a' : '#ffffff' ?> !important;
+    }
+
+    .landing-cms-tabs .nav-link.active {
+        background-color: <?= $isLightTheme ? '#123e87' : '#0d6efd' ?> !important;
+        border-color: <?= $isLightTheme ? '#123e87' : '#0d6efd' ?> !important;
+        color: #ffffff !important;
+    }
+
+    .landing-cms-tabs .nav-link.active .badge {
+        background-color: <?= $isLightTheme ? '#ffd500' : '#ffffff' ?> !important;
+        color: <?= $isLightTheme ? '#111111' : '#0d6efd' ?> !important;
+    }
+
+    .landing-cms-card {
+        background-color: <?= $isLightTheme ? '#ffffff' : 'rgba(255, 255, 255, 0.06)' ?> !important;
+        color: <?= $isLightTheme ? '#333333' : '#f8f9fa' ?> !important;
+    }
+
+    .landing-cms-card .card-header {
+        background-color: <?= $isLightTheme ? '#f1f5f9' : 'rgba(255, 255, 255, 0.1)' ?> !important;
+        color: <?= $isLightTheme ? '#123e87' : '#ffffff' ?> !important;
+    }
+</style>
 
 <div id="content" class="app-content">
     <div class="col-xl-12 ui-sortable">
@@ -49,7 +95,7 @@ $tabLabels = [
                     </div>
                 <?php endif; ?>
 
-                <ul class="nav nav-tabs mb-3">
+                <ul class="nav nav-tabs landing-cms-tabs mb-3">
                     <?php foreach ($tabLabels as $key => $label) : ?>
                         <li class="nav-item">
                             <a class="nav-link <?= ($tab === $key) ? 'active fw-bold' : '' ?>" href="<?= base_url('landing_page?tab=' . $key) ?>">
@@ -198,7 +244,7 @@ $tabLabels = [
                 <?php elseif ($tab === 'galeri') : ?>
                     <div class="row">
                         <div class="col-md-4 mb-3">
-                            <div class="card border">
+                            <div class="card border landing-cms-card">
                                 <div class="card-header fw-bold">
                                     <?= $editGaleri ? 'Edit Foto Galeri' : 'Tambah Foto Galeri' ?>
                                 </div>
@@ -303,7 +349,7 @@ $tabLabels = [
                     ?>
                     <div class="row">
                         <div class="<?= $isBerita ? 'col-md-5' : 'col-md-4' ?> mb-3">
-                            <div class="card border">
+                            <div class="card border landing-cms-card">
                                 <div class="card-header fw-bold">
                                     <?= $activeEdit ? 'Edit ' . esc($tabLabels[$tab]) : 'Tambah ' . esc($tabLabels[$tab]) ?>
                                 </div>
