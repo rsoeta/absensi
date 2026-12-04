@@ -71,9 +71,37 @@ jobs:
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
-            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+            for attempt in 1 2 3; do
+              if ssh-keyscan -T 15 -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::Gagal mengambil host key SSH via ssh-keyscan (timeout)."
+                exit 1
+              fi
+              echo "ssh-keyscan timeout (percobaan ${attempt}/3), mencoba ulang dalam 5 detik..."
+              sleep 5
+            done
           fi
           chmod 644 ~/.ssh/known_hosts
+
+          cat << EOF > ~/.ssh/config
+          Host deploy_target
+            HostName ${SSH_HOST}
+            Port ${SSH_PORT}
+            User ${SSH_USER}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+            ServerAliveCountMax 3
+            ControlMaster auto
+            ControlPath ~/.ssh/cm_socket
+            ControlPersist 180
+          EOF
+          chmod 600 ~/.ssh/config
 
       - name: Prepare clean release archive
         run: |
@@ -138,12 +166,21 @@ jobs:
 
       - name: Pre-flight check on server
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" << 'EOF'
+          for attempt in 1 2 3; do
+            if ssh deploy_target "true"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Koneksi SSH ke server gagal/timeout setelah 3 percobaan."
+              exit 1
+            fi
+            echo "Koneksi SSH timeout/gagal (percobaan ${attempt}/3), mencoba ulang dalam 10 detik..."
+            sleep 10
+          done
+
+          ssh deploy_target bash -s -- "$DEPLOY_PATH" << 'EOF'
             set -euo pipefail
             DEPLOY_DIR="$1"
 
@@ -166,18 +203,13 @@ jobs:
 
       - name: Zero-downtime deploy via tar over SSH
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           ARCHIVE_REMOTE="${DEPLOY_PATH%/}/.deploy_release_${GITHUB_RUN_ID}.tar.gz"
 
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            "${SSH_USER}@${SSH_HOST}" "cat > '${ARCHIVE_REMOTE}'" < /tmp/release.tar.gz
+          ssh deploy_target "cat > '${ARCHIVE_REMOTE}'" < /tmp/release.tar.gz
 
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" "$GITHUB_RUN_ID" << 'EOF'
+          ssh deploy_target bash -s -- "$DEPLOY_PATH" "$GITHUB_RUN_ID" << 'EOF'
             set -euo pipefail
             DEPLOY_DIR="${1%/}"
             RUN_ID="$2"
@@ -222,12 +254,9 @@ jobs:
 
       - name: Post-deploy finalization & graceful LiteSpeed refresh
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" << 'EOF'
+          ssh deploy_target bash -s -- "$DEPLOY_PATH" << 'EOF'
             set -euo pipefail
             DEPLOY_DIR="$1"
             cd "$DEPLOY_DIR"
@@ -281,4 +310,6 @@ jobs:
 
       - name: Cleanup SSH credentials
         if: always()
-        run: rm -rf ~/.ssh/deploy_key ~/.ssh/known_hosts /tmp/release_pkg /tmp/release.tar.gz
+        run: |
+          ssh -O exit deploy_target 2>/dev/null || true
+          rm -rf ~/.ssh/deploy_key ~/.ssh/known_hosts ~/.ssh/config ~/.ssh/cm_socket /tmp/release_pkg /tmp/release.tar.gz
