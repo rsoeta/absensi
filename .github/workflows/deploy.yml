@@ -75,44 +75,11 @@ jobs:
           fi
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Pre-flight check on server
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      - name: Prepare clean release archive
         run: |
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" << 'EOF'
-            set -euo pipefail
-            DEPLOY_DIR="$1"
-
-            if [ ! -d "$DEPLOY_DIR" ]; then
-              echo "::error::Direktori target tidak ditemukan di server: ${DEPLOY_DIR}"
-              exit 1
-            fi
-
-            if ! command -v rsync >/dev/null 2>&1; then
-              echo "::error::Perintah 'rsync' tidak tersedia di server."
-              exit 1
-            fi
-
-            if [ ! -f "${DEPLOY_DIR}/.env" ]; then
-              echo "::warning::File .env belum ada di ${DEPLOY_DIR}. Pastikan .env production dibuat manual di server."
-            else
-              echo "Pre-flight OK: direktori target, rsync, dan .env tersedia."
-            fi
-          EOF
-
-      - name: Zero-downtime sync via rsync
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-        run: |
-          DEPLOY_TARGET="${DEPLOY_PATH%/}/"
-          rsync -rlz --checksum --delay-updates --delete-delay --no-perms --omit-dir-times --human-readable --stats \
-            -e "ssh -p ${SSH_PORT} -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+          rm -rf /tmp/release_pkg /tmp/release.tar.gz
+          mkdir -p /tmp/release_pkg
+          rsync -rl --delete \
             --include='/public/assets/img/siswa/default.png' \
             --include='/public/assets/img/guru/default.png' \
             --include='/public/assets/img/pegawai/default.png' \
@@ -161,7 +128,94 @@ jobs:
             --exclude='/public/assets/downloads/*' \
             --exclude='/public/temp_doc/*' \
             --exclude='/temp_doc/*' \
-            ./ "${SSH_USER}@${SSH_HOST}:${DEPLOY_TARGET}"
+            ./ /tmp/release_pkg/
+          chmod -R u+rwX,go+rX,go-w /tmp/release_pkg
+          tar -czf /tmp/release.tar.gz -C /tmp/release_pkg .
+          ls -lh /tmp/release.tar.gz
+
+      - name: Pre-flight check on server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" << 'EOF'
+            set -euo pipefail
+            DEPLOY_DIR="$1"
+
+            if [ ! -d "$DEPLOY_DIR" ]; then
+              echo "::error::Direktori target tidak ditemukan di server: ${DEPLOY_DIR}"
+              exit 1
+            fi
+
+            if ! command -v tar >/dev/null 2>&1; then
+              echo "::error::Perintah 'tar' tidak tersedia di server."
+              exit 1
+            fi
+
+            if [ ! -f "${DEPLOY_DIR}/.env" ]; then
+              echo "::warning::File .env belum ada di ${DEPLOY_DIR}. Pastikan .env production dibuat manual di server."
+            else
+              echo "Pre-flight OK: direktori target, tar, dan .env tersedia."
+            fi
+          EOF
+
+      - name: Zero-downtime deploy via tar over SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ARCHIVE_REMOTE="${DEPLOY_PATH%/}/.deploy_release_${GITHUB_RUN_ID}.tar.gz"
+
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "${SSH_USER}@${SSH_HOST}" "cat > '${ARCHIVE_REMOTE}'" < /tmp/release.tar.gz
+
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" "$GITHUB_RUN_ID" << 'EOF'
+            set -euo pipefail
+            DEPLOY_DIR="${1%/}"
+            RUN_ID="$2"
+            ARCHIVE="${DEPLOY_DIR}/.deploy_release_${RUN_ID}.tar.gz"
+            STAGE_DIR="${DEPLOY_DIR}/.deploy_stage_${RUN_ID}"
+
+            cleanup() {
+              rm -rf "$STAGE_DIR" "$ARCHIVE"
+            }
+            trap cleanup EXIT
+
+            mkdir -p "$STAGE_DIR"
+            tar -xzf "$ARCHIVE" -C "$STAGE_DIR"
+
+            # Atomic directory swap untuk core code (app & vendor) dengan rollback guard
+            for dir in app vendor; do
+              if [ -d "${STAGE_DIR}/${dir}" ]; then
+                OLD_DIR="${DEPLOY_DIR}/.deploy_old_${dir}_${RUN_ID}"
+                rm -rf "$OLD_DIR"
+                if [ -d "${DEPLOY_DIR}/${dir}" ]; then
+                  mv "${DEPLOY_DIR}/${dir}" "$OLD_DIR"
+                fi
+                if mv "${STAGE_DIR}/${dir}" "${DEPLOY_DIR}/${dir}"; then
+                  rm -rf "$OLD_DIR"
+                else
+                  [ -d "$OLD_DIR" ] && mv "$OLD_DIR" "${DEPLOY_DIR}/${dir}"
+                  echo "::error::Gagal menukar direktori ${dir}, rollback dilakukan."
+                  exit 1
+                fi
+              fi
+            done
+
+            # Overlay sisa file rilis (public aset statis, writable/.htaccess, spark, dll.)
+            # .env, .htaccess root, .well-known, file runtime writable, & folder upload tidak ada di STAGE_DIR
+            cp -af "${STAGE_DIR}/." "${DEPLOY_DIR}/"
+
+            # Pastikan file deploy lama ikut terhapus di server
+            rm -f "${DEPLOY_DIR}/public/deploy.php" "${DEPLOY_DIR}/.cpanel.yml"
+
+            echo "Zero-downtime deploy via tar selesai."
+          EOF
 
       - name: Post-deploy finalization & graceful LiteSpeed refresh
         env:
@@ -219,4 +273,4 @@ jobs:
 
       - name: Cleanup SSH credentials
         if: always()
-        run: rm -rf ~/.ssh/deploy_key ~/.ssh/known_hosts
+        run: rm -rf ~/.ssh/deploy_key ~/.ssh/known_hosts /tmp/release_pkg /tmp/release.tar.gz

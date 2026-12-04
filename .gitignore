@@ -139,3 +139,6 @@ public/assets/audio/*
 public/assets/img/izin/*
 public/temp_doc/*
 error_log
+
+# Dokumentasi lokal
+/docs/
