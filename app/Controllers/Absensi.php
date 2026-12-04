@@ -545,9 +545,10 @@ class Absensi extends BaseController
         $notif = $this->db->table('notif')->orderBy('id', 'ASC')->limit(1)->get()->getRow();
 
         if ($notif) {
-            // PASTIKAN Anda memiliki kolom token_fonnte di tabel app_setting, 
-            // atau ganti $setting->token_fonnte dengan string Token Anda langsung secara hardcode jika belum ada.
-            $token_fonnte = $setting->token_fonnte ?? 'oXmwJm6Xoiz3LkgLpRC7';
+            $token_fonnte = trim((string) ($setting->token_fonnte ?? ''));
+            if ($token_fonnte === '') {
+                return $this->response->setJSON(['status' => 'no_token']);
+            }
 
             $curl = curl_init();
             curl_setopt_array($curl, array(

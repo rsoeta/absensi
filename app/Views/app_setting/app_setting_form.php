@@ -65,8 +65,26 @@
                             <tr>
                                 <td>Token Fonnte</td>
                                 <td>
-                                    <input type="text" class="form-control" name="token_fonnte" placeholder="Masukkan Token API Fonnte" value="<?= $token_fonnte; ?>" />
-                                    <small class="text-muted">Dapatkan token dari dashboard <a href="https://fonnte.com" target="_blank">fonnte.com</a></small>
+                                    <?php if (!empty($has_token_fonnte)) : ?>
+                                        <div class="mb-2">
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-shield-alt me-1"></i> Token tersimpan: <code><?= esc($token_fonnte_masked ?? '••••••••') ?></code>
+                                            </span>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="token_fonnte" name="token_fonnte" autocomplete="new-password" value="" placeholder="<?= !empty($has_token_fonnte) ? 'Biarkan kosong jika tidak ingin mengubah token' : 'Masukkan Token API Fonnte' ?>" />
+                                        <button type="button" class="btn btn-outline-secondary" id="toggle-token-fonnte" title="Tampilkan/Sembunyikan input baru">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <?php if (!empty($has_token_fonnte)) : ?>
+                                        <div class="form-check mt-2">
+                                            <input type="checkbox" class="form-check-input" id="clear_token_fonnte" name="clear_token_fonnte" value="1">
+                                            <label class="form-check-label text-danger" for="clear_token_fonnte">Hapus token tersimpan</label>
+                                        </div>
+                                    <?php endif; ?>
+                                    <small class="text-muted d-block mt-1">Dapatkan token dari dashboard <a href="https://fonnte.com" target="_blank">fonnte.com</a></small>
                                 </td>
                             </tr>
                             <tr>
@@ -186,6 +204,19 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    var toggleTokenBtn = document.getElementById('toggle-token-fonnte');
+    var tokenInput     = document.getElementById('token_fonnte');
+    if (toggleTokenBtn && tokenInput) {
+        toggleTokenBtn.addEventListener('click', function () {
+            var isPassword = tokenInput.type === 'password';
+            tokenInput.type = isPassword ? 'text' : 'password';
+            var icon = toggleTokenBtn.querySelector('i');
+            if (icon) {
+                icon.className = isPassword ? 'fas fa-eye-slash' : 'fas fa-eye';
+            }
+        });
+    }
+
     var headingSelect = document.getElementById('app_font_heading');
     var bodySelect    = document.getElementById('app_font_body');
     var sizeSelect    = document.getElementById('app_font_size');

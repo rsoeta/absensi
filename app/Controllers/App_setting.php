@@ -47,6 +47,19 @@ class App_setting extends BaseController
         }
     }
 
+    private function maskSecretToken(string $token): string
+    {
+        if ($token === '') {
+            return '';
+        }
+
+        if (strlen($token) >= 8) {
+            return substr($token, 0, 2) . '••••••••' . substr($token, -4);
+        }
+
+        return '••••••••';
+    }
+
     /**
      * Validasi file gambar berdasarkan konten biner asli (getimagesize) agar
      * gambar valid dari WA/browser/Canva tidak gagal hanya karena mismatch ekstensi.
@@ -124,25 +137,28 @@ class App_setting extends BaseController
             : 14;
 
         if ($row) {
+            $rawToken = trim((string) ($row->token_fonnte ?? ''));
+
             // Di dalam fungsi update()
             $data = [
-                'button'            => 'Update',
-                'sett_apps'         => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
-                'action'            => base_url('app_setting/update_action'),
-                'id'                => $row->id ?? 1,
-                'nama_aplikasi'     => $row->nama_aplikasi ?? '',
-                'kepala_sekolah'    => $row->kepala_sekolah ?? '',
-                'nama_sekolah'      => $row->nama_sekolah ?? '',
-                'tema_aplikasi'     => $row->tema_aplikasi ?? 'default',
-                'alamat_sekolah'    => $row->alamat_sekolah ?? '',
-                'logo_sekolah'      => $row->logo_sekolah ?? '',
-                'banner_landing'    => $configMap['banner_landing'] ?? '',
-                'app_font_heading'  => $fontHeading,
-                'app_font_body'     => $fontBody,
-                'app_font_size'     => $fontSize,
-                'wa_blast'          => $row->wa_blast ?? '',
-                'token_fonnte'      => $row->token_fonnte ?? '',
-                'template_notif_wa' => $row->template_notif_wa ?? '',
+                'button'              => 'Update',
+                'sett_apps'           => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
+                'action'              => base_url('app_setting/update_action'),
+                'id'                  => $row->id ?? 1,
+                'nama_aplikasi'       => $row->nama_aplikasi ?? '',
+                'kepala_sekolah'      => $row->kepala_sekolah ?? '',
+                'nama_sekolah'        => $row->nama_sekolah ?? '',
+                'tema_aplikasi'       => $row->tema_aplikasi ?? 'default',
+                'alamat_sekolah'      => $row->alamat_sekolah ?? '',
+                'logo_sekolah'        => $row->logo_sekolah ?? '',
+                'banner_landing'      => $configMap['banner_landing'] ?? '',
+                'app_font_heading'    => $fontHeading,
+                'app_font_body'       => $fontBody,
+                'app_font_size'       => $fontSize,
+                'wa_blast'            => $row->wa_blast ?? '',
+                'has_token_fonnte'    => $rawToken !== '',
+                'token_fonnte_masked' => $this->maskSecretToken($rawToken),
+                'template_notif_wa'   => $row->template_notif_wa ?? '',
             ];
 
             // ----------------------------------------------------
@@ -217,6 +233,16 @@ class App_setting extends BaseController
             }
         }
 
+        $clearToken  = $this->request->getPost('clear_token_fonnte') === '1';
+        $postedToken = trim((string) ($this->request->getPost('token_fonnte') ?? ''));
+        if ($clearToken) {
+            $tokenFonnteToSave = '';
+        } elseif ($postedToken !== '') {
+            $tokenFonnteToSave = $postedToken;
+        } else {
+            $tokenFonnteToSave = (string) ($row->token_fonnte ?? '');
+        }
+
         $data = [
             'nama_aplikasi'     => $this->request->getPost('nama_aplikasi'),
             'kepala_sekolah'    => $this->request->getPost('kepala_sekolah'),
@@ -224,7 +250,7 @@ class App_setting extends BaseController
             'alamat_sekolah'    => $this->request->getPost('alamat_sekolah'),
             'logo_sekolah'      => $logo_sekolah,
             'wa_blast'          => $this->request->getPost('wa_blast'),
-            'token_fonnte'      => $this->request->getPost('token_fonnte'),
+            'token_fonnte'      => $tokenFonnteToSave,
             'template_notif_wa' => $this->request->getPost('template_notif_wa'),
             'tema_aplikasi'     => $this->request->getPost('tema_aplikasi'),
         ];
