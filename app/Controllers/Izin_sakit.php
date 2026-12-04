@@ -22,30 +22,58 @@ class Izin_sakit extends BaseController
         return view('izin_sakit/izin_sakit_list', $data);
     }
 
+    private function getSelectableUsers(): array
+    {
+        $users = $this->db->table('user')->where('level_id !=', 1)->get()->getResult();
+        $siswaList = $this->db->table('siswa')
+            ->select('siswa.nisn, siswa.nama_siswa, kelas.nama_kelas')
+            ->join('kelas', 'kelas.kelas_id = siswa.kelas_id', 'left')
+            ->get()
+            ->getResult();
+        $guruList = $this->db->table('guru')->select('nip, nama_guru')->get()->getResult();
+        $pegawaiList = $this->db->table('pegawai')->select('nip, nama_pegawai')->get()->getResult();
+
+        $siswaMap = [];
+        foreach ($siswaList as $s) {
+            $siswaMap[$s->nisn] = $s;
+        }
+        $guruMap = [];
+        foreach ($guruList as $g) {
+            $guruMap[$g->nip] = $g;
+        }
+        $pegawaiMap = [];
+        foreach ($pegawaiList as $p) {
+            $pegawaiMap[$p->nip] = $p;
+        }
+
+        foreach ($users as $u) {
+            if ($u->level_id == 2) {
+                $dt = $guruMap[$u->username] ?? null;
+                $u->nama_lengkap = $dt ? 'Guru - ' . $dt->nama_guru : 'Guru - Unknown';
+            } elseif ($u->level_id == 3) {
+                $dt = $pegawaiMap[$u->username] ?? null;
+                $u->nama_lengkap = $dt ? 'Pegawai - ' . $dt->nama_pegawai : 'Pegawai - Unknown';
+            } elseif ($u->level_id == 4) {
+                $dt = $siswaMap[$u->username] ?? null;
+                $kelasSuffix = ($dt && !empty($dt->nama_kelas)) ? ' (' . $dt->nama_kelas . ')' : '';
+                $u->nama_lengkap = $dt ? 'Siswa - ' . $dt->nama_siswa . $kelasSuffix : 'Siswa - Unknown';
+            } else {
+                $u->nama_lengkap = $u->nama_lengkap ?? $u->username;
+            }
+        }
+
+        return $users;
+    }
+
     public function create()
     {
         $this->checkAuth();
 
-        // Ambil semua data user selain Admin (Level 1)
-        $users = $this->db->table('user')->where('level_id !=', 1)->get()->getResult();
-        foreach ($users as $u) {
-            // Kita gabungkan manual namanya disini agar tidak error di View
-            if ($u->level_id == 2) {
-                $dt = $this->db->table('guru')->where('nip', $u->username)->get()->getRow();
-                $u->nama_lengkap = $dt ? 'Guru - ' . $dt->nama_guru : 'Guru - Unknown';
-            } elseif ($u->level_id == 3) {
-                $dt = $this->db->table('pegawai')->where('nip', $u->username)->get()->getRow();
-                $u->nama_lengkap = $dt ? 'Pegawai - ' . $dt->nama_pegawai : 'Pegawai - Unknown';
-            } elseif ($u->level_id == 4) {
-                $dt = $this->db->table('siswa')->where('nisn', $u->username)->get()->getRow();
-                $u->nama_lengkap = $dt ? 'Siswa - ' . $dt->nama_siswa : 'Siswa - Unknown';
-            }
-        }
-
         $data = [
             'button'        => 'Create',
             'action'        => base_url('izin_sakit/create_action'),
-            'user_data'     => $users,
+            'sett_apps'     => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
+            'user_data'     => $this->getSelectableUsers(),
             'izin_sakit_id' => '',
             'user_id'       => '',
             'photo'         => '',
@@ -61,48 +89,180 @@ class Izin_sakit extends BaseController
     public function create_action()
     {
         $this->checkAuth();
-        $user_id = $this->request->getPost('user_id');
-        $tanggal = $this->request->getPost('tanggal');
 
-        $jml = $this->db->table('izin_sakit')->where('tanggal', $tanggal)->where('user_id', $user_id)->countAllResults();
-        $day = date('l', strtotime($tanggal));
+        $isDev = (
+            env('CI_ENVIRONMENT') === 'development' ||
+            (isset($_SERVER['CI_ENVIRONMENT']) && $_SERVER['CI_ENVIRONMENT'] === 'development')
+        );
 
-        // --- BYPASS HARI MINGGU UNTUK MODE DEVELOPMENT ---
-        if (env('CI_ENVIRONMENT') === 'development' || (isset($_SERVER['CI_ENVIRONMENT']) && $_SERVER['CI_ENVIRONMENT'] === 'development')) {
-            $day = 'Monday'; // Paksa sistem menganggap ini hari Senin agar lolos validasi
-        }
-        // -------------------------------------------------
+        $items = $this->request->getPost('items');
+        $allFiles = $this->request->getFiles();
+        $photoFiles = isset($allFiles['photo_files']) && is_array($allFiles['photo_files'])
+            ? $allFiles['photo_files']
+            : [];
 
-        if ($jml > 0) {
-            session()->setFlashdata('error', 'Sudah ada data pada tanggal tersebut');
-            return redirect()->to('/izin_sakit');
-        } elseif ($day == 'Sunday') {
-            session()->setFlashdata('error', 'Tidak bisa pengajuan izin/sakit di hari Minggu');
-            return redirect()->to('/izin_sakit');
-        }
-
-        $photo = '';
-        $file = $this->request->getFile('photo');
-        // ... sisa kode di bawahnya biarkan sama persis ...
-        if ($file && $file->isValid() && !$file->hasMoved()) {
-            $izinDir = FCPATH . 'assets/img/izin/';
-            if (!is_dir($izinDir)) {
-                mkdir($izinDir, 0755, true);
+        $isLegacySingle = !is_array($items);
+        if ($isLegacySingle) {
+            $singleUser = $this->request->getPost('user_id');
+            $items = [[
+                'user_id'         => is_array($singleUser) ? $singleUser : [$singleUser],
+                'tanggal'         => $this->request->getPost('tanggal'),
+                'tanggal_selesai' => $this->request->getPost('tanggal_selesai'),
+                'keterangan'      => $this->request->getPost('keterangan'),
+                'deskripsi'       => $this->request->getPost('deskripsi'),
+            ]];
+            $legacyFile = $this->request->getFile('photo');
+            if ($legacyFile) {
+                $photoFiles = [0 => $legacyFile];
             }
-            $photo = $file->getRandomName();
-            $file->move($izinDir, $photo);
         }
 
-        $this->db->table('izin_sakit')->insert([
-            'user_id'    => $user_id,
-            'photo'      => $photo,
-            'keterangan' => $this->request->getPost('keterangan'),
-            'tanggal'    => $tanggal,
-            'status'     => 'Waiting',
-            'deskripsi'  => $this->request->getPost('deskripsi'),
-        ]);
+        $izinDir = FCPATH . 'assets/img/izin/';
+        $allowedExts = ['jpg', 'jpeg', 'png', 'pdf'];
+        $seenPairs = [];
+        $insertedCount = 0;
+        $skippedDuplicate = 0;
+        $skippedSunday = 0;
+        $invalidRows = 0;
 
-        session()->setFlashdata('message', 'Pengajuan berhasil dibuat.');
+        foreach ($items as $idx => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $rawUsers = $item['user_id'] ?? [];
+            if (!is_array($rawUsers)) {
+                $rawUsers = [$rawUsers];
+            }
+            $userIds = array_values(array_unique(array_filter(array_map('intval', $rawUsers), static fn ($v) => $v > 0)));
+
+            $tglMulaiRaw   = trim((string) ($item['tanggal'] ?? ''));
+            $tglSelesaiRaw = trim((string) ($item['tanggal_selesai'] ?? ''));
+            $keterangan    = trim((string) ($item['keterangan'] ?? ''));
+            $deskripsi     = trim((string) ($item['deskripsi'] ?? ''));
+
+            if (empty($userIds) || $tglMulaiRaw === '' || $keterangan === '' || $deskripsi === '') {
+                $invalidRows++;
+                continue;
+            }
+
+            $tsMulai = strtotime($tglMulaiRaw);
+            if ($tsMulai === false) {
+                $invalidRows++;
+                continue;
+            }
+
+            $tsSelesai = ($tglSelesaiRaw !== '') ? strtotime($tglSelesaiRaw) : $tsMulai;
+            if ($tsSelesai === false) {
+                $tsSelesai = $tsMulai;
+            }
+
+            if ($tsSelesai < $tsMulai) {
+                [$tsMulai, $tsSelesai] = [$tsSelesai, $tsMulai];
+            }
+
+            // Batasi rentang maksimal 31 hari per baris sebagai pengaman
+            $maxEnd = strtotime('+30 days', $tsMulai);
+            if ($tsSelesai > $maxEnd) {
+                $tsSelesai = $maxEnd;
+            }
+
+            $targetDates = [];
+            for ($cur = $tsMulai; $cur <= $tsSelesai; $cur = strtotime('+1 day', $cur)) {
+                if (!$isDev && date('l', $cur) === 'Sunday') {
+                    $skippedSunday++;
+                    continue;
+                }
+                $targetDates[] = date('Y-m-d', $cur);
+            }
+
+            if (empty($targetDates)) {
+                continue;
+            }
+
+            $entriesToInsert = [];
+            foreach ($userIds as $uid) {
+                foreach ($targetDates as $tgl) {
+                    $pairKey = $uid . '|' . $tgl;
+                    if (isset($seenPairs[$pairKey])) {
+                        $skippedDuplicate++;
+                        continue;
+                    }
+
+                    $exists = $this->db->table('izin_sakit')
+                        ->where('tanggal', $tgl)
+                        ->where('user_id', $uid)
+                        ->countAllResults();
+
+                    if ($exists > 0) {
+                        $skippedDuplicate++;
+                        continue;
+                    }
+
+                    $seenPairs[$pairKey] = true;
+                    $entriesToInsert[] = [
+                        'user_id' => $uid,
+                        'tanggal' => $tgl,
+                    ];
+                }
+            }
+
+            if (empty($entriesToInsert)) {
+                continue;
+            }
+
+            $photoName = '';
+            $file = $photoFiles[$idx] ?? null;
+            if ($file && $file->getError() !== UPLOAD_ERR_NO_FILE && $file->isValid() && !$file->hasMoved()) {
+                $ext = strtolower((string) $file->getClientExtension());
+                if (in_array($ext, $allowedExts, true)) {
+                    if (!is_dir($izinDir)) {
+                        mkdir($izinDir, 0755, true);
+                    }
+                    $photoName = $file->getRandomName();
+                    $file->move($izinDir, $photoName);
+                }
+            }
+
+            foreach ($entriesToInsert as $entry) {
+                $this->db->table('izin_sakit')->insert([
+                    'user_id'    => $entry['user_id'],
+                    'photo'      => $photoName,
+                    'keterangan' => $keterangan,
+                    'tanggal'    => $entry['tanggal'],
+                    'status'     => 'Waiting',
+                    'deskripsi'  => $deskripsi,
+                ]);
+                $insertedCount++;
+            }
+        }
+
+        $notes = [];
+        if ($skippedDuplicate > 0) {
+            $notes[] = "{$skippedDuplicate} dilewati karena sudah ada di tanggal tersebut";
+        }
+        if ($skippedSunday > 0) {
+            $notes[] = "{$skippedSunday} hari Minggu dilewati";
+        }
+        if ($invalidRows > 0) {
+            $notes[] = "{$invalidRows} baris belum lengkap dilewati";
+        }
+        $noteSuffix = !empty($notes) ? ' (' . implode('; ', $notes) . ')' : '';
+
+        if ($insertedCount > 0) {
+            session()->setFlashdata('message', "Berhasil menyimpan {$insertedCount} pengajuan Izin/Sakit." . $noteSuffix);
+        } else {
+            $errMsg = 'Tidak ada pengajuan baru yang disimpan.';
+            if ($skippedDuplicate > 0 && $skippedSunday === 0 && $invalidRows === 0) {
+                $errMsg = 'Seluruh data yang dipilih sudah terdaftar pada tanggal tersebut.';
+            } elseif ($skippedSunday > 0 && $skippedDuplicate === 0 && $invalidRows === 0) {
+                $errMsg = 'Tidak bisa mengajukan izin/sakit pada hari Minggu.';
+            } elseif (!empty($notes)) {
+                $errMsg .= $noteSuffix;
+            }
+            session()->setFlashdata('error', $errMsg);
+        }
+
         return redirect()->to('/izin_sakit');
     }
 
@@ -117,24 +277,11 @@ class Izin_sakit extends BaseController
             return redirect()->to('/izin_sakit');
         }
 
-        $users = $this->db->table('user')->where('level_id !=', 1)->get()->getResult();
-        foreach ($users as $u) {
-            if ($u->level_id == 2) {
-                $dt = $this->db->table('guru')->where('nip', $u->username)->get()->getRow();
-                $u->nama_lengkap = $dt ? 'Guru - ' . $dt->nama_guru : 'Guru - Unknown';
-            } elseif ($u->level_id == 3) {
-                $dt = $this->db->table('pegawai')->where('nip', $u->username)->get()->getRow();
-                $u->nama_lengkap = $dt ? 'Pegawai - ' . $dt->nama_pegawai : 'Pegawai - Unknown';
-            } elseif ($u->level_id == 4) {
-                $dt = $this->db->table('siswa')->where('nisn', $u->username)->get()->getRow();
-                $u->nama_lengkap = $dt ? 'Siswa - ' . $dt->nama_siswa : 'Siswa - Unknown';
-            }
-        }
-
         $data = [
             'button'        => 'Update',
             'action'        => base_url('izin_sakit/update_action'),
-            'user_data'     => $users,
+            'sett_apps'     => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
+            'user_data'     => $this->getSelectableUsers(),
             'izin_sakit_id' => $row->izin_sakit_id,
             'user_id'       => $row->user_id,
             'photo'         => $row->photo,
@@ -175,9 +322,15 @@ class Izin_sakit extends BaseController
             $photo = $file->getRandomName();
             $file->move($izinDir, $photo);
 
-            // Hapus foto lama jika ada update foto baru
-            if ($row->photo && file_exists(FCPATH . 'assets/img/izin/' . $row->photo)) {
-                unlink(FCPATH . 'assets/img/izin/' . $row->photo);
+            // Hapus foto lama jika tidak lagi digunakan baris lain
+            if (!empty($row->photo) && file_exists(FCPATH . 'assets/img/izin/' . $row->photo)) {
+                $stillUsed = $this->db->table('izin_sakit')
+                    ->where('photo', $row->photo)
+                    ->where('izin_sakit_id !=', $izin_sakit_id)
+                    ->countAllResults();
+                if ($stillUsed === 0) {
+                    unlink(FCPATH . 'assets/img/izin/' . $row->photo);
+                }
             }
         }
 
@@ -200,10 +353,14 @@ class Izin_sakit extends BaseController
         $row = $this->db->table('izin_sakit')->where('izin_sakit_id', $real_id)->get()->getRow();
 
         if ($row) {
-            // Hapus file fisik bukti surat
+            // Hapus file fisik bukti surat hanya jika tidak digunakan baris lain
             if ($row->photo != null && $row->photo != '') {
+                $stillUsed = $this->db->table('izin_sakit')
+                    ->where('photo', $row->photo)
+                    ->where('izin_sakit_id !=', $real_id)
+                    ->countAllResults();
                 $target_file = FCPATH . 'assets/img/izin/' . $row->photo;
-                if (file_exists($target_file)) {
+                if ($stillUsed === 0 && file_exists($target_file)) {
                     unlink($target_file);
                 }
             }
