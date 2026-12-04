@@ -561,6 +561,9 @@
                             });
                         }
 
+                        // 5. Segera proses antrean WhatsApp setelah absen berhasil
+                        triggerAntreanWASegera();
+
                     } else if (dt.response === 'holiday') {
                         Swal.fire({
                             icon: 'info',
@@ -628,23 +631,51 @@
         }
 
         // --- BACKGROUND PROCESS WA BLAST FONNTE ---
+        var waWorkerRunning = false;
+        var waTimerId = null;
+
+        function scheduleAntreanWA(delayMs) {
+            if (waTimerId) {
+                clearTimeout(waTimerId);
+            }
+            waTimerId = setTimeout(jalankanAntreanWA, delayMs);
+        }
+
+        function triggerAntreanWASegera() {
+            if (waWorkerRunning) return;
+            if (waTimerId) {
+                clearTimeout(waTimerId);
+                waTimerId = null;
+            }
+            setTimeout(jalankanAntreanWA, 500);
+        }
+
         function jalankanAntreanWA() {
+            if (waWorkerRunning) return;
+            waWorkerRunning = true;
+            var nextDelay = 5000;
+
             $.ajax({
                 url: baseURL + '/absensi/proses_wa_fonnte',
                 type: 'GET',
                 dataType: 'json',
                 success: function(res) {
+                    if (!res) return;
                     if (res.status === 'sent') {
-                        console.log('Mencoba kirim WA ke: ' + res.target);
-                        console.log('Jawaban Server Fonnte: ', res.fonnte_response);
-
-                        if (res.fonnte_response && res.fonnte_response.status === false) {
-                            console.error('ALASAN GAGAL: ' + res.fonnte_response.reason);
-                        }
+                        console.log('WA terkirim ke: ' + res.target, res.fonnte_response);
+                        nextDelay = (res.remaining && res.remaining > 0) ? 2000 : 5000;
+                    } else if (res.status === 'failed') {
+                        console.error('WA gagal dikirim ke ' + (res.target || '-') + ': ' + (res.reason || (res.fonnte_response && res.fonnte_response.reason) || 'Unknown error'));
+                        nextDelay = (res.remaining && res.remaining > 0) ? 2000 : 5000;
+                    } else if (res.status === 'nonaktif' || res.status === 'no_token') {
+                        nextDelay = 30000;
+                    } else if (res.status === 'busy') {
+                        nextDelay = 2000;
                     }
                 },
                 complete: function() {
-                    setTimeout(jalankanAntreanWA, 3000);
+                    waWorkerRunning = false;
+                    scheduleAntreanWA(nextDelay);
                 }
             });
         }
@@ -761,6 +792,9 @@
                     }
                 });
             });
+
+            // Jalankan worker antrean WA saat halaman kios siap
+            jalankanAntreanWA();
 
         });
     </script>

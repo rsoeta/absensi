@@ -228,6 +228,84 @@ class Absensi extends BaseController
         return $str;
     }
 
+    private function normalizeWaPhone(?string $phone): string
+    {
+        $clean = preg_replace('/[^0-9]/', '', (string) $phone);
+        if ($clean === '') {
+            return '';
+        }
+        if (strpos($clean, '0') === 0) {
+            $clean = '62' . substr($clean, 1);
+        } elseif (strpos($clean, '8') === 0) {
+            $clean = '62' . $clean;
+        }
+        return $clean;
+    }
+
+    private function queueStudentWaNotification(object $siswa, string $tipeAbsen, string $statusAbsen, string $tanggalIndo): bool
+    {
+        $setting = $this->db->table('app_setting')->where('id', 1)->get()->getRow();
+        if (!$setting || ($setting->wa_blast ?? '') !== 'Aktif') {
+            return false;
+        }
+
+        $rawPhone = trim((string) ($siswa->no_hp_wali_siswa ?? ''));
+        if ($rawPhone === '') {
+            $rawPhone = trim((string) ($siswa->no_wa_siswa ?? ''));
+        }
+
+        $targetPhone = $this->normalizeWaPhone($rawPhone);
+        if (strlen($targetPhone) < 9) {
+            return false;
+        }
+
+        $kelas = !empty($siswa->kelas_id)
+            ? $this->db->table('kelas')->where('kelas_id', $siswa->kelas_id)->get()->getRow()
+            : null;
+
+        $template = trim((string) ($setting->template_notif_wa ?? ''));
+        if ($template === '') {
+            $template = "*NOTIFIKASI ABSENSI - [nama_sekolah]*\n\n"
+                . "Yth. Orang Tua/Wali dari *[nama_siswa]* (NISN: [nisn] / Kelas: [kelas]),\n"
+                . "Ananda telah melakukan absen *[tipe_absen]* pada:\n"
+                . "Tanggal: [tanggal]\n"
+                . "Jam: [jam_absen] WIB\n"
+                . "Status: *[status_absen]*\n\n"
+                . "_Pesan otomatis dari sistem E-Absensi._";
+        }
+
+        $pesanWa = str_replace(
+            ['[nama_sekolah]', '[tanggal]', '[nama_siswa]', '[nisn]', '[kelas]', '[tipe_absen]', '[jam_absen]', '[status_absen]'],
+            [
+                (string) ($setting->nama_sekolah ?? ''),
+                $tanggalIndo,
+                (string) ($siswa->nama_siswa ?? ''),
+                (string) ($siswa->nisn ?? ''),
+                $kelas ? (string) $kelas->nama_kelas : '-',
+                $tipeAbsen,
+                date('H:i'),
+                $statusAbsen,
+            ],
+            $template
+        );
+
+        $this->db->query("CREATE TABLE IF NOT EXISTS `tabel_antrean_wa` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `no_hp` varchar(20) NOT NULL,
+            `pesan` text NOT NULL,
+            `status` enum('pending','terkirim','gagal') DEFAULT 'pending',
+            `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+        return (bool) $this->db->table('tabel_antrean_wa')->insert([
+            'no_hp'      => $targetPhone,
+            'pesan'      => $pesanWa,
+            'status'     => 'pending',
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
     // Tambahkan ini di dalam class Absensi (app/Controllers/Absensi.php) jika belum ada
     private function cek_telat($id_user)
     {
@@ -353,28 +431,8 @@ class Absensi extends BaseController
                             'point_pulang'  => 5,
                         ]);
 
-                        if ($user->level_id == 4) {
-                            $setting = $this->db->table('app_setting')->where('id', 1)->get()->getRow();
-                            $kelas = $this->db->table('kelas')->where('kelas_id', $siswa->kelas_id)->get()->getRow();
-
-                            if ($setting && $setting->wa_blast == 'Aktif' && isset($siswa) && !empty($setting->template_notif_wa)) {
-                                $pesan_wa = $setting->template_notif_wa;
-                                $pesan_wa = str_replace('[nama_sekolah]', $setting->nama_sekolah, $pesan_wa);
-                                $pesan_wa = str_replace('[tanggal]', $tanggal_indo, $pesan_wa);
-                                $pesan_wa = str_replace('[nama_siswa]', $siswa->nama_siswa, $pesan_wa);
-                                $pesan_wa = str_replace('[nisn]', $siswa->nisn, $pesan_wa);
-                                $pesan_wa = str_replace('[kelas]', $kelas ? $kelas->nama_kelas : '-', $pesan_wa);
-                                $pesan_wa = str_replace('[tipe_absen]', 'Pulang', $pesan_wa);
-                                $pesan_wa = str_replace('[jam_absen]', date('H:i'), $pesan_wa);
-                                $pesan_wa = str_replace('[status_absen]', 'Tepat Waktu', $pesan_wa);
-
-                                $this->db->table('tabel_antrean_wa')->insert([
-                                    'no_hp'      => $siswa->no_hp_wali_siswa,
-                                    'pesan'      => $pesan_wa,
-                                    'status'     => 'pending',
-                                    'created_at' => date('Y-m-d H:i:s')
-                                ]);
-                            }
+                        if ($user->level_id == 4 && isset($siswa) && $siswa) {
+                            $this->queueStudentWaNotification($siswa, 'Pulang', 'Tepat Waktu', $tanggal_indo);
                         }
 
                         return [
@@ -403,28 +461,8 @@ class Absensi extends BaseController
                     'status_masuk' => $status
                 ]);
 
-                if ($user->level_id == 4) {
-                    $setting = $this->db->table('app_setting')->where('id', 1)->get()->getRow();
-                    $kelas = $this->db->table('kelas')->where('kelas_id', $siswa->kelas_id)->get()->getRow();
-
-                    if ($setting && $setting->wa_blast == 'Aktif' && isset($siswa) && !empty($setting->template_notif_wa)) {
-                        $pesan_wa = $setting->template_notif_wa;
-                        $pesan_wa = str_replace('[nama_sekolah]', $setting->nama_sekolah, $pesan_wa);
-                        $pesan_wa = str_replace('[tanggal]', $tanggal_indo, $pesan_wa);
-                        $pesan_wa = str_replace('[nama_siswa]', $siswa->nama_siswa, $pesan_wa);
-                        $pesan_wa = str_replace('[nisn]', $siswa->nisn, $pesan_wa);
-                        $pesan_wa = str_replace('[kelas]', $kelas ? $kelas->nama_kelas : '-', $pesan_wa);
-                        $pesan_wa = str_replace('[tipe_absen]', 'Masuk', $pesan_wa);
-                        $pesan_wa = str_replace('[jam_absen]', date('H:i'), $pesan_wa);
-                        $pesan_wa = str_replace('[status_absen]', $status, $pesan_wa);
-
-                        $this->db->table('tabel_antrean_wa')->insert([
-                            'no_hp'      => $siswa->no_hp_wali_siswa,
-                            'pesan'      => $pesan_wa,
-                            'status'     => 'pending',
-                            'created_at' => date('Y-m-d H:i:s')
-                        ]);
-                    }
+                if ($user->level_id == 4 && isset($siswa) && $siswa) {
+                    $this->queueStudentWaNotification($siswa, 'Masuk', $status, $tanggal_indo);
                 }
 
                 return [
@@ -537,53 +575,110 @@ class Absensi extends BaseController
     {
         // Pastikan fitur WA blast memang aktif di tabel pengaturan
         $setting = $this->db->table('app_setting')->where('id', 1)->get()->getRow();
-        if (!$setting || $setting->wa_blast != 'Aktif') {
+        if (!$setting || ($setting->wa_blast ?? '') !== 'Aktif') {
             return $this->response->setJSON(['status' => 'nonaktif']);
         }
 
-        // Ambil 1 antrean paling lama dari tabel notif
-        $notif = $this->db->table('notif')->orderBy('id', 'ASC')->limit(1)->get()->getRow();
+        $token_fonnte = trim((string) ($setting->token_fonnte ?? ''));
+        if ($token_fonnte === '') {
+            return $this->response->setJSON(['status' => 'no_token']);
+        }
 
-        if ($notif) {
-            $token_fonnte = trim((string) ($setting->token_fonnte ?? ''));
-            if ($token_fonnte === '') {
-                return $this->response->setJSON(['status' => 'no_token']);
+        // Kunci non-blocking agar antrean tidak dikirim ganda oleh tab kios paralel atau cronjob
+        $lockDir = WRITEPATH . 'cache/';
+        if (!is_dir($lockDir)) {
+            @mkdir($lockDir, 0755, true);
+        }
+        $lockFp = @fopen($lockDir . 'wa_queue.lock', 'c+');
+        if ($lockFp && !@flock($lockFp, LOCK_EX | LOCK_NB)) {
+            @fclose($lockFp);
+            return $this->response->setJSON(['status' => 'busy']);
+        }
+
+        try {
+            // Ambil 1 antrean terlama berstatus 'pending' dari tabel_antrean_wa
+            $notif = $this->db->table('tabel_antrean_wa')
+                ->where('status', 'pending')
+                ->orderBy('id', 'ASC')
+                ->limit(1)
+                ->get()
+                ->getRow();
+
+            if (!$notif) {
+                return $this->response->setJSON(['status' => 'empty', 'remaining' => 0]);
+            }
+
+            $targetPhone = $this->normalizeWaPhone($notif->no_hp ?? '');
+            if (strlen($targetPhone) < 9) {
+                $this->db->table('tabel_antrean_wa')
+                    ->where('id', $notif->id)
+                    ->update(['status' => 'gagal']);
+                return $this->response->setJSON([
+                    'status' => 'failed',
+                    'reason' => 'Nomor HP kosong/tidak valid',
+                ]);
             }
 
             $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => 'https://api.fonnte.com/send',
+            curl_setopt_array($curl, [
+                CURLOPT_URL            => 'https://api.fonnte.com/send',
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 5, // Batasi timeout agar tidak memberatkan server
+                CURLOPT_ENCODING       => '',
+                CURLOPT_MAXREDIRS      => 10,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT        => 15,
                 CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'POST',
-                CURLOPT_POSTFIELDS => array(
-                    'target' => $notif->no_hp,
-                    'message' => $notif->pesan,
-                    // 'countryCode' => '62', // <-- Matikan baris ini
-                ),
-                CURLOPT_HTTPHEADER => array(
-                    'Authorization: ' . $token_fonnte
-                ),
-            ));
+                CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST  => 'POST',
+                CURLOPT_POSTFIELDS     => [
+                    'target'      => $targetPhone,
+                    'message'     => $notif->pesan,
+                    'countryCode' => '62',
+                ],
+                CURLOPT_HTTPHEADER     => [
+                    'Authorization: ' . $token_fonnte,
+                ],
+            ]);
 
             $response = curl_exec($curl);
+            $curlErr  = curl_error($curl);
+            $httpCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
             curl_close($curl);
 
-            // Hapus notif dari antrean setelah dieksekusi agar tidak dikirim ganda
-            $this->db->table('notif')->where('id', $notif->id)->delete();
+            $decoded = is_string($response) ? json_decode($response, true) : null;
+            $isOk    = ($curlErr === '' && $httpCode === 200 && is_array($decoded) && !empty($decoded['status']));
+
+            $this->db->table('tabel_antrean_wa')
+                ->where('id', $notif->id)
+                ->update(['status' => $isOk ? 'terkirim' : 'gagal']);
+
+            if (!$isOk) {
+                log_message('warning', sprintf(
+                    'Fonnte gagal kirim WA ke %s (HTTP %d, err=%s, resp=%s)',
+                    $targetPhone,
+                    $httpCode,
+                    $curlErr,
+                    is_string($response) ? $response : ''
+                ));
+            }
+
+            $remaining = $this->db->table('tabel_antrean_wa')
+                ->where('status', 'pending')
+                ->countAllResults();
 
             return $this->response->setJSON([
-                'status' => 'sent',
-                'target' => $notif->no_hp,
-                'fonnte_response' => json_decode($response)
+                'status'          => $isOk ? 'sent' : 'failed',
+                'target'          => $targetPhone,
+                'fonnte_response' => $decoded,
+                'reason'          => $decoded['reason'] ?? ($curlErr !== '' ? $curlErr : null),
+                'remaining'       => $remaining,
             ]);
+        } finally {
+            if ($lockFp) {
+                @flock($lockFp, LOCK_UN);
+                @fclose($lockFp);
+            }
         }
-
-        return $this->response->setJSON(['status' => 'empty']);
     }
 
     // FUNGSI BARU: Endpoint DataTables Server-Side untuk Riwayat Absen (Pencarian Semua Kolom & Integrasi Izin/Sakit)
