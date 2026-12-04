@@ -207,12 +207,15 @@ jobs:
           EOF
 
       - name: Post-deploy HTTP health check (optional)
-        if: ${{ secrets.APP_URL != '' }}
         env:
           APP_URL: ${{ secrets.APP_URL }}
         run: |
-          echo "Memeriksa respons HTTP dari ${APP_URL}..."
-          curl -fsSIL --max-time 15 "$APP_URL"
+          if [ -n "$APP_URL" ]; then
+            echo "Memeriksa respons HTTP dari ${APP_URL}..."
+            curl -fsSIL --max-time 15 "$APP_URL"
+          else
+            echo "APP_URL secret tidak diisi, melewati HTTP health check."
+          fi
 
       - name: Cleanup SSH credentials
         if: always()
