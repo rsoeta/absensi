@@ -11,6 +11,49 @@ class App_setting extends BaseController
         $this->db = \Config\Database::connect();
     }
 
+    /**
+     * Validasi file gambar berdasarkan konten biner asli (getimagesize) agar
+     * gambar valid dari WA/browser/Canva tidak gagal hanya karena mismatch ekstensi.
+     *
+     * @return array{ok: bool, ext: ?string, error?: string}
+     */
+    private function validateImageUpload($file, int $maxKb, string $label): array
+    {
+        if (!$file || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return ['ok' => true, 'ext' => null];
+        }
+
+        $err = $file->getError();
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+            $maxIni = ini_get('upload_max_filesize') ?: '2M';
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: Ukuran file melebihi batas upload server PHP ({$maxIni})."];
+        }
+
+        if (!$file->isValid()) {
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: " . $file->getErrorString()];
+        }
+
+        if ($file->getSize() > $maxKb * 1024) {
+            $maxMb = round($maxKb / 1024, 1);
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: Ukuran file maksimal {$maxMb} MB."];
+        }
+
+        $tmpPath = $file->getTempName();
+        $imgInfo = ($tmpPath !== '' && is_file($tmpPath)) ? @getimagesize($tmpPath) : false;
+        $allowedTypes = [
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_WEBP => 'webp',
+            IMAGETYPE_GIF  => 'gif',
+        ];
+
+        if ($imgInfo === false || !isset($allowedTypes[$imgInfo[2]])) {
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: File harus berupa gambar valid (JPG, PNG, WEBP, atau GIF)."];
+        }
+
+        return ['ok' => true, 'ext' => $allowedTypes[$imgInfo[2]]];
+    }
+
     public function update($id)
     {
         // Proteksi Halaman Khusus Admin
@@ -65,18 +108,22 @@ class App_setting extends BaseController
             'kepala_sekolah' => 'required',
         ];
 
+        if (!$this->validate($rules)) {
+            session()->setFlashdata('error', 'Gagal: ' . implode(' | ', $this->validator->getErrors()));
+            return redirect()->back()->withInput();
+        }
+
         $file = $this->request->getFile('logo_sekolah');
-        if ($file && $file->getError() !== UPLOAD_ERR_NO_FILE) {
-            $rules['logo_sekolah'] = 'uploaded[logo_sekolah]|is_image[logo_sekolah]|mime_in[logo_sekolah,image/jpg,image/jpeg,image/png,image/webp]|ext_in[logo_sekolah,jpg,jpeg,png,webp]|max_size[logo_sekolah,2048]';
+        $logoCheck = $this->validateImageUpload($file, 4096, 'Logo Sekolah');
+        if (!$logoCheck['ok']) {
+            session()->setFlashdata('error', $logoCheck['error']);
+            return redirect()->back()->withInput();
         }
 
         $bannerFile = $this->request->getFile('banner_landing');
-        if ($bannerFile && $bannerFile->getError() !== UPLOAD_ERR_NO_FILE) {
-            $rules['banner_landing'] = 'uploaded[banner_landing]|is_image[banner_landing]|mime_in[banner_landing,image/jpg,image/jpeg,image/png,image/webp]|ext_in[banner_landing,jpg,jpeg,png,webp]|max_size[banner_landing,4096]';
-        }
-
-        if (!$this->validate($rules)) {
-            session()->setFlashdata('error', 'Gagal: Pastikan semua kolom teks serta format logo (JPG/PNG/WEBP maks 2MB) dan banner (JPG/PNG/WEBP maks 4MB) valid.');
+        $bannerCheck = $this->validateImageUpload($bannerFile, 4096, 'Banner Halaman Landing');
+        if (!$bannerCheck['ok']) {
+            session()->setFlashdata('error', $bannerCheck['error']);
             return redirect()->back()->withInput();
         }
 
@@ -91,15 +138,15 @@ class App_setting extends BaseController
         $oldLogo = !empty($row->logo_sekolah) ? basename((string) $row->logo_sekolah) : '';
         $logo_sekolah = $oldLogo !== '' ? $oldLogo : 'default.png';
 
-        // Proses Eksekusi Upload File CI4
-        if ($file && $file->isValid() && !$file->hasMoved()) {
+        // Proses Eksekusi Upload File Logo
+        if ($logoCheck['ext'] !== null && $file && $file->isValid() && !$file->hasMoved()) {
             $logoDir = FCPATH . 'assets/img/logo/';
             if (!is_dir($logoDir)) {
                 mkdir($logoDir, 0755, true);
             }
 
-            // Generate nama acak agar aman dari duplikasi
-            $newName = $file->getRandomName();
+            // Generate nama acak dengan ekstensi sesuai format gambar terverifikasi
+            $newName = time() . '_' . bin2hex(random_bytes(10)) . '.' . $logoCheck['ext'];
             $file->move($logoDir, $newName);
             $logo_sekolah = $newName;
 
@@ -124,7 +171,7 @@ class App_setting extends BaseController
         $this->db->table('app_setting')->where('id', $id)->update($data);
 
         // Proses upload & simpan banner halaman landing pada tabel config
-        if ($bannerFile && $bannerFile->isValid() && !$bannerFile->hasMoved()) {
+        if ($bannerCheck['ext'] !== null && $bannerFile && $bannerFile->isValid() && !$bannerFile->hasMoved()) {
             $bannerDir = FCPATH . 'assets/img/banner/';
             if (!is_dir($bannerDir)) {
                 mkdir($bannerDir, 0755, true);
@@ -135,7 +182,7 @@ class App_setting extends BaseController
                 ? basename((string) $existingBanner->value)
                 : '';
 
-            $newBannerName = $bannerFile->getRandomName();
+            $newBannerName = time() . '_' . bin2hex(random_bytes(10)) . '.' . $bannerCheck['ext'];
             $bannerFile->move($bannerDir, $newBannerName);
 
             if ($existingBanner) {

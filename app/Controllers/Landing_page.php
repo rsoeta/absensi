@@ -152,14 +152,59 @@ class Landing_page extends BaseController
         }
     }
 
-    private function moveUploadedImage($file, string $subDir): string
+    /**
+     * Validasi file gambar berdasarkan konten biner asli (getimagesize).
+     *
+     * @return array{ok: bool, ext: ?string, error?: string}
+     */
+    private function validateImageUpload($file, int $maxKb, string $label, bool $required = false): array
+    {
+        if (!$file || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            if ($required) {
+                return ['ok' => false, 'ext' => null, 'error' => "{$label}: File gambar wajib diunggah."];
+            }
+            return ['ok' => true, 'ext' => null];
+        }
+
+        $err = $file->getError();
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+            $maxIni = ini_get('upload_max_filesize') ?: '2M';
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: Ukuran file melebihi batas upload server PHP ({$maxIni})."];
+        }
+
+        if (!$file->isValid()) {
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: " . $file->getErrorString()];
+        }
+
+        if ($file->getSize() > $maxKb * 1024) {
+            $maxMb = round($maxKb / 1024, 1);
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: Ukuran file maksimal {$maxMb} MB."];
+        }
+
+        $tmpPath = $file->getTempName();
+        $imgInfo = ($tmpPath !== '' && is_file($tmpPath)) ? @getimagesize($tmpPath) : false;
+        $allowedTypes = [
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_WEBP => 'webp',
+            IMAGETYPE_GIF  => 'gif',
+        ];
+
+        if ($imgInfo === false || !isset($allowedTypes[$imgInfo[2]])) {
+            return ['ok' => false, 'ext' => null, 'error' => "{$label}: File harus berupa gambar valid (JPG, PNG, WEBP, atau GIF)."];
+        }
+
+        return ['ok' => true, 'ext' => $allowedTypes[$imgInfo[2]]];
+    }
+
+    private function moveUploadedImage($file, string $subDir, string $verifiedExt): string
     {
         $targetDir = FCPATH . 'assets/img/' . trim($subDir, '/') . '/';
         if (!is_dir($targetDir)) {
             mkdir($targetDir, 0755, true);
         }
 
-        $newName = $file->getRandomName();
+        $newName = time() . '_' . bin2hex(random_bytes(10)) . '.' . $verifiedExt;
         $file->move($targetDir, $newName);
 
         return $newName;
@@ -254,13 +299,15 @@ class Landing_page extends BaseController
             'landing_tagline' => 'permit_empty|max_length[255]',
         ];
 
-        $bannerFile = $this->request->getFile('banner_landing');
-        if ($bannerFile && $bannerFile->getError() !== UPLOAD_ERR_NO_FILE) {
-            $rules['banner_landing'] = 'uploaded[banner_landing]|is_image[banner_landing]|mime_in[banner_landing,image/jpg,image/jpeg,image/png,image/webp]|ext_in[banner_landing,jpg,jpeg,png,webp]|max_size[banner_landing,4096]';
+        if (!$this->validate($rules)) {
+            session()->setFlashdata('error', 'Gagal menyimpan profil: ' . implode(' | ', $this->validator->getErrors()));
+            return redirect()->to('/landing_page?tab=profil')->withInput();
         }
 
-        if (!$this->validate($rules)) {
-            session()->setFlashdata('error', 'Gagal menyimpan profil: pastikan format banner valid (JPG/PNG/WEBP maks 4MB).');
+        $bannerFile = $this->request->getFile('banner_landing');
+        $bannerCheck = $this->validateImageUpload($bannerFile, 4096, 'Banner Halaman Landing');
+        if (!$bannerCheck['ok']) {
+            session()->setFlashdata('error', $bannerCheck['error']);
             return redirect()->to('/landing_page?tab=profil')->withInput();
         }
 
@@ -299,11 +346,11 @@ class Landing_page extends BaseController
             $this->upsertConfig($toggleKey, $val);
         }
 
-        if ($bannerFile && $bannerFile->isValid() && !$bannerFile->hasMoved()) {
+        if ($bannerCheck['ext'] !== null && $bannerFile && $bannerFile->isValid() && !$bannerFile->hasMoved()) {
             $existingBanner = $this->db->table('config')->where('nama_config', 'banner_landing')->get()->getRow();
             $oldBanner = $existingBanner->value ?? '';
 
-            $newBanner = $this->moveUploadedImage($bannerFile, 'banner');
+            $newBanner = $this->moveUploadedImage($bannerFile, 'banner', $bannerCheck['ext']);
             $this->upsertConfig('banner_landing', $newBanner);
             $this->deleteAssetFile('banner', $oldBanner);
         }
@@ -330,14 +377,19 @@ class Landing_page extends BaseController
             'judul' => 'required|max_length[200]',
         ];
 
-        $gambarFile = $this->request->getFile('gambar');
-        if ($kategori === 'berita' && $gambarFile && $gambarFile->getError() !== UPLOAD_ERR_NO_FILE) {
-            $rules['gambar'] = 'uploaded[gambar]|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|ext_in[gambar,jpg,jpeg,png,webp]|max_size[gambar,3072]';
+        if (!$this->validate($rules)) {
+            session()->setFlashdata('error', 'Gagal menyimpan data: judul wajib diisi (maks 200 karakter).');
+            return redirect()->to('/landing_page?tab=' . $kategori)->withInput();
         }
 
-        if (!$this->validate($rules)) {
-            session()->setFlashdata('error', 'Gagal menyimpan data: judul wajib diisi (maks 200 karakter) dan gambar harus JPG/PNG/WEBP maks 3MB.');
-            return redirect()->to('/landing_page?tab=' . $kategori)->withInput();
+        $gambarFile = $this->request->getFile('gambar');
+        $imgCheck = ['ok' => true, 'ext' => null];
+        if ($kategori === 'berita') {
+            $imgCheck = $this->validateImageUpload($gambarFile, 4096, 'Thumbnail Berita');
+            if (!$imgCheck['ok']) {
+                session()->setFlashdata('error', $imgCheck['error']);
+                return redirect()->to('/landing_page?tab=' . $kategori)->withInput();
+            }
         }
 
         $id = (int) $this->request->getPost('id');
@@ -351,9 +403,9 @@ class Landing_page extends BaseController
         }
 
         $gambarName = $existing ? ($existing->gambar ?? null) : null;
-        if ($kategori === 'berita' && $gambarFile && $gambarFile->isValid() && !$gambarFile->hasMoved()) {
+        if ($kategori === 'berita' && $imgCheck['ext'] !== null && $gambarFile && $gambarFile->isValid() && !$gambarFile->hasMoved()) {
             $oldImage = $existing->gambar ?? '';
-            $gambarName = $this->moveUploadedImage($gambarFile, 'landing');
+            $gambarName = $this->moveUploadedImage($gambarFile, 'landing', $imgCheck['ext']);
             $this->deleteAssetFile('landing', $oldImage);
         }
 
@@ -432,22 +484,22 @@ class Landing_page extends BaseController
             'judul' => 'required|max_length[150]',
         ];
 
-        $gambarFile = $this->request->getFile('gambar');
-        $hasUpload = ($gambarFile && $gambarFile->getError() !== UPLOAD_ERR_NO_FILE);
-
-        if (!$existing || $hasUpload) {
-            $rules['gambar'] = 'uploaded[gambar]|is_image[gambar]|mime_in[gambar,image/jpg,image/jpeg,image/png,image/webp]|ext_in[gambar,jpg,jpeg,png,webp]|max_size[gambar,4096]';
+        if (!$this->validate($rules)) {
+            session()->setFlashdata('error', 'Gagal menyimpan galeri: judul wajib diisi (maks 150 karakter).');
+            return redirect()->to('/landing_page?tab=galeri')->withInput();
         }
 
-        if (!$this->validate($rules)) {
-            session()->setFlashdata('error', 'Gagal menyimpan galeri: judul wajib diisi dan file foto harus JPG/PNG/WEBP maks 4MB.');
+        $gambarFile = $this->request->getFile('gambar');
+        $imgCheck = $this->validateImageUpload($gambarFile, 4096, 'Foto Galeri', !$existing);
+        if (!$imgCheck['ok']) {
+            session()->setFlashdata('error', $imgCheck['error']);
             return redirect()->to('/landing_page?tab=galeri')->withInput();
         }
 
         $gambarName = $existing ? $existing->gambar : '';
-        if ($gambarFile && $gambarFile->isValid() && !$gambarFile->hasMoved()) {
+        if ($imgCheck['ext'] !== null && $gambarFile && $gambarFile->isValid() && !$gambarFile->hasMoved()) {
             $oldImage = $existing->gambar ?? '';
-            $gambarName = $this->moveUploadedImage($gambarFile, 'landing');
+            $gambarName = $this->moveUploadedImage($gambarFile, 'landing', $imgCheck['ext']);
             $this->deleteAssetFile('landing', $oldImage);
         }
 

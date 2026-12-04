@@ -521,36 +521,6 @@
                     $('#loader').fadeOut('slow');
                 }, 500);
             });
-
-            // Konfigurasi khusus ukuran mobile SweetAlert2
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-                didOpen: (toast) => {
-                    toast.addEventListener('mouseenter', Swal.stopTimer)
-                    toast.addEventListener('mouseleave', Swal.resumeTimer)
-                }
-            });
-
-            // Trigger Flashdata
-            const flashData = $('.flash-data').data('flashdata');
-            const flashError = $('.flash-data2').data('flashdata2');
-
-            if (flashData) {
-                Toast.fire({
-                    icon: 'success',
-                    title: flashData
-                });
-            }
-            if (flashError) {
-                Toast.fire({
-                    icon: 'error',
-                    title: flashError
-                });
-            }
         </script>
     </div>
 </body>
