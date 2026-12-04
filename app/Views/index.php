@@ -11,6 +11,11 @@ $logoUrl = $hasCustomLogo
     ? base_url('assets/img/logo/' . rawurlencode($logoFile))
     : base_url('assets/img/logo/default.png');
 
+$bannerFile = !empty($banner_landing) ? basename((string) $banner_landing) : '';
+$bannerUrl = ($bannerFile !== '' && is_file(FCPATH . 'assets/img/banner/' . $bannerFile))
+    ? base_url('assets/img/banner/' . rawurlencode($bannerFile))
+    : base_url('assets/img/web/background-web.png');
+
 $hasMap = (isset($geo_setting->latitude, $geo_setting->longitude)
     && is_numeric($geo_setting->latitude)
     && is_numeric($geo_setting->longitude));
@@ -59,8 +64,7 @@ $mapLng = $hasMap ? (float) $geo_setting->longitude : null;
 
     /* ====== HEADER ====== */
     header {
-      /* Ubah 'nama_file_background.jpg' sesuai dengan nama file gambar yang Kang Rian miliki */
-      background: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('<?= base_url('assets/img/web/background-web.png'); ?>') no-repeat center/cover;
+      background: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('<?= esc($bannerUrl, 'attr') ?>') no-repeat center/cover;
       color: white;
       padding: 60px 15px;
       text-align: center;

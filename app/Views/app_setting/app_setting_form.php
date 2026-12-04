@@ -35,7 +35,21 @@
                                     <img src="<?= base_url('assets/img/logo/' . $logo_sekolah); ?>" style="width: 150px;height: 150px;border-radius: 5%; display:block; margin-bottom:10px;">
                                     <input type="hidden" name="logo_sekolah_lama" value="<?= $logo_sekolah ?>">
                                     <p style="color: red; margin-top: 5px;"><small>Note : Pilih Logo Sekolah Jika Ingin Merubahnya</small></p>
-                                    <input type="file" class="form-control" name="logo_sekolah" accept=".png,.jpg,.jpeg" />
+                                    <input type="file" class="form-control" name="logo_sekolah" accept=".png,.jpg,.jpeg,.webp" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Banner Halaman Landing</td>
+                                <td>
+                                    <?php
+                                    $bannerFile = !empty($banner_landing) ? basename((string) $banner_landing) : '';
+                                    $bannerPreviewUrl = ($bannerFile !== '' && is_file(FCPATH . 'assets/img/banner/' . $bannerFile))
+                                        ? base_url('assets/img/banner/' . rawurlencode($bannerFile))
+                                        : base_url('assets/img/web/background-web.png');
+                                    ?>
+                                    <img src="<?= esc($bannerPreviewUrl, 'attr') ?>" alt="Banner Halaman Landing" style="max-width: 360px; width: 100%; height: 140px; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 10px; border: 1px solid #ddd;">
+                                    <p style="color: red; margin-top: 5px;"><small>Note : Pilih Gambar Banner Jika Ingin Merubahnya (JPG/PNG/WEBP, disarankan rasio 16:9, maks 4MB)</small></p>
+                                    <input type="file" class="form-control" name="banner_landing" accept=".png,.jpg,.jpeg,.webp" />
                                 </td>
                             </tr>
                             <tr>

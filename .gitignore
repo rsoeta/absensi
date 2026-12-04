@@ -137,6 +137,7 @@ writable/session/*
 # Abaikan file upload dinamis di server
 public/assets/audio/*
 public/assets/img/izin/*
+public/assets/img/banner/*
 public/temp_doc/*
 error_log
 

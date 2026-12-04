@@ -8,6 +8,7 @@ class Home extends BaseController
     {
         $settApps = null;
         $geoSetting = null;
+        $bannerLanding = '';
 
         try {
             $db = \Config\Database::connect();
@@ -24,13 +25,21 @@ class Home extends BaseController
                 ->where('id', 1)
                 ->get()
                 ->getRow();
+
+            $bannerRow = $db->table('config')
+                ->select('value')
+                ->where('nama_config', 'banner_landing')
+                ->get()
+                ->getRow();
+            $bannerLanding = $bannerRow->value ?? '';
         } catch (\Throwable $e) {
             log_message('error', 'Gagal memuat pengaturan beranda: ' . $e->getMessage());
         }
 
         return view('index', [
-            'sett_apps'   => $settApps,
-            'geo_setting' => $geoSetting,
+            'sett_apps'      => $settApps,
+            'geo_setting'    => $geoSetting,
+            'banner_landing' => $bannerLanding,
         ]);
     }
 }
