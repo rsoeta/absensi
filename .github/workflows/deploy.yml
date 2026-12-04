@@ -267,7 +267,12 @@ jobs:
         run: |
           if [ -n "$APP_URL" ]; then
             echo "Memeriksa respons HTTP dari ${APP_URL}..."
-            curl -fsSIL --max-time 15 "$APP_URL"
+            HTTP_CODE=$(curl -sSL -o /dev/null -w "%{http_code}" --max-time 15 -H "Accept: text/html" "$APP_URL")
+            echo "HTTP Status: ${HTTP_CODE}"
+            if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 400 ]; then
+              echo "::error::Health check gagal dengan HTTP status ${HTTP_CODE}."
+              exit 1
+            fi
           else
             echo "APP_URL secret tidak diisi, melewati HTTP health check."
           fi
