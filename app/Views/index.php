@@ -122,8 +122,8 @@ if (!empty($galeri)) {
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary-color: <?= esc($warnaUtama, 'css') ?>;
-      --accent-color: <?= esc($warnaAksen, 'css') ?>;
+      --primary-color: <?= $warnaUtama ?>;
+      --accent-color: <?= $warnaAksen ?>;
     }
 
     /* ====== RESET & GLOBAL ====== */
@@ -150,7 +150,7 @@ if (!empty($galeri)) {
 
     /* ====== HEADER ====== */
     header {
-      background: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('<?= esc($bannerUrl, 'attr') ?>') no-repeat center/cover;
+      background: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('<?= htmlspecialchars(str_replace(['(', ')', '\\', "\r", "\n"], '', $bannerUrl), ENT_QUOTES, 'UTF-8') ?>') no-repeat center/cover;
       color: white;
       padding: 60px 15px;
       text-align: center;

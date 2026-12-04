@@ -33,8 +33,8 @@ if ($kontenBerita === '') {
   <link rel="icon" type="image/png" href="<?= esc($logoUrl, 'attr') ?>">
   <style>
     :root {
-      --primary-color: <?= esc($warnaUtama, 'css') ?>;
-      --accent-color: <?= esc($warnaAksen, 'css') ?>;
+      --primary-color: <?= $warnaUtama ?>;
+      --accent-color: <?= $warnaAksen ?>;
     }
 
     * {
