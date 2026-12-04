@@ -12,8 +12,26 @@
         <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo/default.png') ?>">
     <?php endif; ?>
 
+    <!-- Mencegah flash tema sebelum CSS termuat -->
+    <script>
+        (function() {
+            try {
+                var t = localStorage.getItem('mia_theme');
+                if (t === 'dark' || t === 'light') {
+                    document.documentElement.setAttribute('data-theme', t);
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Tipografi Modern Islamic Academic: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
     <!-- CUSTOM THEME OVERRIDES (EKSTERNAL) -->
-    <?php if (isset($sett_apps) && $sett_apps->tema_aplikasi == 'muhammadiyah') : ?>
+    <?php $temaAktif = $sett_apps->tema_aplikasi ?? 'persis'; ?>
+    <?php if ($temaAktif === 'muhammadiyah') : ?>
         <link rel="stylesheet" href="<?= base_url('assets/css/tema_muhammadiyah.css') ?>">
     <?php endif; ?>
 
@@ -45,6 +63,9 @@
 
     <link href="<?= base_url('assets/css/vendor.min.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/transparent/app.min.css') ?>" rel="stylesheet" />
+    <?php if ($temaAktif === 'persis' || $temaAktif === 'default' || $temaAktif === '') : ?>
+        <link rel="stylesheet" href="<?= base_url('assets/css/tema_persis.css') ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
     <link href="<?= base_url('assets/plugins/jvectormap-next/jquery-jvectormap.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/plugins/bootstrap-calendar/css/bootstrap_calendar.css') ?>" rel="stylesheet" />
@@ -108,6 +129,14 @@
                         </a>
                     </div>
                 </div>
+                <?php if ($temaAktif === 'persis' || $temaAktif === 'default' || $temaAktif === '') : ?>
+                    <div class="navbar-item d-flex align-items-center">
+                        <button type="button" id="miaThemeToggle" class="mia-theme-toggle" title="Ganti Mode Terang/Gelap">
+                            <i class="fas fa-moon" id="miaThemeIcon"></i>
+                            <span class="d-none d-lg-inline" id="miaThemeText">Dark</span>
+                        </button>
+                    </div>
+                <?php endif; ?>
                 <div class="navbar-item dropdown">
                     <?php
                     $count = $db->table('notif_siswa')->where('status_baca', 'Belum Terbaca')->countAllResults();
@@ -521,6 +550,25 @@
                     $('#loader').fadeOut('slow');
                 }, 500);
             });
+
+            (function() {
+                var btn = document.getElementById('miaThemeToggle');
+                if (!btn) return;
+                function syncToggleUI() {
+                    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    var icon = document.getElementById('miaThemeIcon');
+                    var text = document.getElementById('miaThemeText');
+                    if (icon) icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+                    if (text) text.textContent = isDark ? 'Light' : 'Dark';
+                }
+                syncToggleUI();
+                btn.addEventListener('click', function() {
+                    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('mia_theme', next); } catch (e) {}
+                    syncToggleUI();
+                });
+            })();
         </script>
     </div>
 </body>

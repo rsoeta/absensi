@@ -13,14 +13,19 @@
         <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo/default.png') ?>">
     <?php endif; ?>
 
-    <!-- CUSTOM THEME OVERRIDES (EKSTERNAL) -->
-    <?php if (isset($sett_apps) && $sett_apps->tema_aplikasi == 'muhammadiyah') : ?>
-        <link rel="stylesheet" href="<?= base_url('assets/css/tema_muhammadiyah.css') ?>">
-    <?php endif; ?>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
     <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo/' . ($sett_apps->logo_sekolah ?? 'default.png')) ?>">
     <link href="<?= base_url('assets/css/vendor.min.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/transparent/app.min.css') ?>" rel="stylesheet" />
+    <?php $temaAktif = $sett_apps->tema_aplikasi ?? 'persis'; ?>
+    <?php if ($temaAktif === 'muhammadiyah') : ?>
+        <link rel="stylesheet" href="<?= base_url('assets/css/tema_muhammadiyah.css') ?>">
+    <?php elseif ($temaAktif === 'persis' || $temaAktif === 'default' || $temaAktif === '') : ?>
+        <link rel="stylesheet" href="<?= base_url('assets/css/tema_persis.css') ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
 
     <style>

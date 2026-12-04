@@ -9,7 +9,7 @@ if (flashData) {
         icon: 'success',
         width: '340px',              // Ukuran kompak khusus layar mobile
         padding: '1.25em',
-        confirmButtonColor: '#123e87', // Warna Biru Muhammadiyah
+        confirmButtonColor: '#00703C', // Warna Persis Emerald
         confirmButtonText: '<i class="fa fa-check"></i> Mengerti',
         customClass: {
             popup: 'rounded-4 shadow-lg',
@@ -58,9 +58,10 @@ window.swalConfirmLink = function (event, el, message, options) {
         icon: opts.icon || 'warning',
         title: opts.title || 'Konfirmasi',
         text: message || 'Apakah Anda yakin?',
+        width: '350px',
         showCancelButton: true,
-        confirmButtonColor: opts.confirmColor || '#d33',
-        cancelButtonColor: '#6c757d',
+        confirmButtonColor: opts.confirmColor || '#00703C',
+        cancelButtonColor: '#64748B',
         confirmButtonText: opts.confirmText || 'Ya, Lanjutkan',
         cancelButtonText: 'Batal'
     }).then((result) => {
@@ -92,9 +93,10 @@ window.swalConfirmForm = function (event, form, message, options) {
         icon: opts.icon || 'warning',
         title: opts.title || 'Konfirmasi',
         text: message || 'Apakah Anda yakin?',
+        width: '350px',
         showCancelButton: true,
-        confirmButtonColor: opts.confirmColor || '#d33',
-        cancelButtonColor: '#6c757d',
+        confirmButtonColor: opts.confirmColor || '#00703C',
+        cancelButtonColor: '#64748B',
         confirmButtonText: opts.confirmText || 'Ya, Hapus',
         cancelButtonText: 'Batal'
     }).then((result) => {
@@ -128,9 +130,10 @@ window.swalConfirmSubmitButton = function (event, btn, message, options) {
         icon: opts.icon || 'warning',
         title: opts.title || 'Konfirmasi',
         text: message || 'Apakah Anda yakin?',
+        width: '350px',
         showCancelButton: true,
-        confirmButtonColor: opts.confirmColor || '#d33',
-        cancelButtonColor: '#6c757d',
+        confirmButtonColor: opts.confirmColor || '#00703C',
+        cancelButtonColor: '#64748B',
         confirmButtonText: opts.confirmText || 'Ya, Hapus',
         cancelButtonText: 'Batal'
     }).then((result) => {

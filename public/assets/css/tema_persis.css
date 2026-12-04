@@ -1,0 +1,556 @@
+/* ==========================================================================
+   MODERN ISLAMIC ACADEMIC THEME
+   Pesantren Persatuan Islam 94 / SMA Persis Pakenjeng
+   Palet: Persis Emerald (#00703C) & Radiant Gold (#FACC15)
+   ========================================================================== */
+
+:root {
+    --mia-primary: #00703C;
+    --mia-primary-hover: #005A30;
+    --mia-primary-dark: #004D29;
+    --mia-primary-soft: #E6F4ED;
+    --mia-accent: #FACC15;
+    --mia-accent-hover: #EAB308;
+    --mia-accent-soft: #FEF9C3;
+    --mia-accent-text: #854D0E;
+    --mia-bg: #F8FAF9;
+    --mia-surface: #FFFFFF;
+    --mia-surface-alt: #F8FAF9;
+    --mia-text: #1E293B;
+    --mia-text-muted: #64748B;
+    --mia-border: #E2E8F0;
+    --mia-sidebar-bg: #004D29;
+    --mia-sidebar-active-bg: #00703C;
+    --mia-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    --mia-radius: 10px;
+    --mia-radius-sm: 8px;
+    --mia-radius-lg: 12px;
+    --mia-font-heading: 'Plus Jakarta Sans', 'Poppins', sans-serif;
+    --mia-font-body: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+[data-theme="dark"] {
+    --mia-bg: #0B1912;
+    --mia-surface: #12261C;
+    --mia-surface-alt: #0F2017;
+    --mia-border: #1E3A2B;
+    --mia-primary: #10B981;
+    --mia-primary-hover: #059669;
+    --mia-primary-dark: #064E3B;
+    --mia-primary-soft: rgba(16, 185, 129, 0.16);
+    --mia-accent: #FDE047;
+    --mia-accent-hover: #FACC15;
+    --mia-accent-soft: rgba(253, 224, 71, 0.16);
+    --mia-accent-text: #FDE047;
+    --mia-text: #F1F5F9;
+    --mia-text-muted: #94A3B8;
+    --mia-sidebar-bg: #07140E;
+    --mia-sidebar-active-bg: rgba(16, 185, 129, 0.18);
+    --mia-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* ==========================================================================
+   1. BASE TYPOGRAPHY & CANVAS
+   ========================================================================== */
+.app-cover {
+    display: none !important;
+}
+
+html,
+body {
+    background-color: var(--mia-bg) !important;
+    color: var(--mia-text) !important;
+    font-family: var(--mia-font-body) !important;
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+h1, h2, h3, h4, h5, h6,
+.panel-title,
+.page-header,
+.stats-number,
+.navbar-brand {
+    font-family: var(--mia-font-heading) !important;
+    letter-spacing: -0.01em;
+}
+
+.app-content {
+    background-color: var(--mia-bg) !important;
+    color: var(--mia-text) !important;
+    padding: 18px 20px !important;
+}
+
+.page-header {
+    color: var(--mia-primary) !important;
+    font-weight: 700 !important;
+    font-size: 1.3rem !important;
+    margin-bottom: 16px !important;
+}
+
+/* ==========================================================================
+   2. TOPBAR / HEADER (BERSIH & KONTRAS TINGGI)
+   ========================================================================== */
+.app-header {
+    background-color: var(--mia-surface) !important;
+    border-bottom: 1px solid var(--mia-border) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05) !important;
+}
+
+.app-header .navbar-brand {
+    color: var(--mia-primary) !important;
+    font-weight: 700 !important;
+}
+
+.app-header .navbar-nav > .navbar-item > .navbar-link,
+.app-header .navbar-nav > .nav-item > .nav-link,
+.app-header .navbar-mobile-toggler {
+    color: var(--mia-text) !important;
+}
+
+.app-header .navbar-nav > .navbar-item > .navbar-link:hover,
+.app-header .navbar-nav > .nav-item > .nav-link:hover {
+    color: var(--mia-primary) !important;
+}
+
+.app-header .navbar-mobile-toggler .icon-bar {
+    background-color: var(--mia-text) !important;
+}
+
+.app-header .navbar-item .badge {
+    background-color: var(--mia-accent) !important;
+    color: #0F172A !important;
+    font-weight: 700 !important;
+}
+
+.mia-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--mia-primary-soft) !important;
+    color: var(--mia-primary) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-sm) !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-right: 8px;
+}
+
+.mia-theme-toggle:hover {
+    background: var(--mia-primary) !important;
+    color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   3. SIDEBAR (DEEP EMERALD #004D29 + INDIKATOR AKTIF EMAS #FACC15)
+   ========================================================================== */
+.app-sidebar,
+.app-sidebar-bg {
+    background-color: var(--mia-sidebar-bg) !important;
+    border-right: 1px solid var(--mia-border) !important;
+}
+
+.app-sidebar .menu .menu-profile,
+.app-sidebar .menu .menu-profile .menu-profile-cover {
+    background: rgba(0, 0, 0, 0.18) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.app-sidebar .menu .menu-profile .info,
+.app-sidebar .menu .menu-profile .info small {
+    color: #F1F5F9 !important;
+}
+
+.app-sidebar .menu .menu-header {
+    color: rgba(241, 245, 249, 0.65) !important;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+}
+
+.app-sidebar .menu .menu-item > .menu-link {
+    color: rgba(241, 245, 249, 0.88) !important;
+    border-radius: 6px;
+    margin: 2px 8px;
+    padding: 8px 12px !important;
+    transition: all 0.18s ease;
+}
+
+.app-sidebar .menu .menu-item > .menu-link:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #FFFFFF !important;
+}
+
+.app-sidebar .menu .menu-item.active > .menu-link {
+    background-color: var(--mia-sidebar-active-bg) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    border-left: 4px solid var(--mia-accent) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.app-sidebar .menu .menu-item.active > .menu-link .menu-icon {
+    color: var(--mia-accent) !important;
+}
+
+.app-sidebar .menu .menu-submenu {
+    background-color: rgba(0, 0, 0, 0.16) !important;
+    border-radius: 8px;
+    margin: 2px 8px 6px;
+    padding: 4px 0 !important;
+}
+
+.app-sidebar .menu .menu-submenu .menu-item > .menu-link {
+    color: rgba(241, 245, 249, 0.82) !important;
+    padding: 6px 12px 6px 26px !important;
+    font-size: 12.5px;
+}
+
+.app-sidebar .menu .menu-submenu .menu-item.active > .menu-link {
+    color: var(--mia-accent) !important;
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-left: 3px solid var(--mia-accent) !important;
+}
+
+/* ==========================================================================
+   4. KPI CARDS (COMPACT SURFACE + LINGKARAN IKON #E6F4ED / #00703C)
+   ========================================================================== */
+.widget.widget-stats {
+    background: var(--mia-surface) !important;
+    background-image: none !important;
+    border: 1px solid var(--mia-border) !important;
+    border-top: 3px solid var(--mia-primary) !important;
+    border-radius: var(--mia-radius-lg) !important;
+    box-shadow: var(--mia-shadow) !important;
+    color: var(--mia-text) !important;
+    padding: 16px !important;
+    margin-bottom: 16px !important;
+}
+
+.widget.widget-stats .stats-icon,
+.widget.widget-stats .stats-icon.stats-icon-lg {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 50% !important;
+    background-color: var(--mia-primary-soft) !important;
+    color: var(--mia-primary) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 20px !important;
+    opacity: 1 !important;
+    top: 16px !important;
+    right: 16px !important;
+    line-height: 1 !important;
+}
+
+.widget.widget-stats .stats-title {
+    color: var(--mia-text-muted) !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.04em !important;
+}
+
+.widget.widget-stats .stats-number {
+    color: var(--mia-text) !important;
+    font-weight: 800 !important;
+    font-size: 24px !important;
+    margin: 4px 0 8px !important;
+}
+
+.widget.widget-stats .stats-desc {
+    color: var(--mia-text-muted) !important;
+    font-size: 11.5px !important;
+}
+
+.widget.widget-stats .stats-progress {
+    background: var(--mia-border) !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+    margin: 6px 0 !important;
+}
+
+.widget.widget-stats .stats-progress .progress-bar {
+    background: var(--mia-primary) !important;
+    border-radius: 999px !important;
+}
+
+/* ==========================================================================
+   5. PANELS, CARDS, DROPDOWNS & MODALS
+   ========================================================================== */
+.panel,
+.card,
+.modal-content,
+.dropdown-menu {
+    background-color: var(--mia-surface) !important;
+    color: var(--mia-text) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-lg) !important;
+    box-shadow: var(--mia-shadow) !important;
+}
+
+.panel-inverse > .panel-heading {
+    background-color: var(--mia-primary-dark) !important;
+    color: #FFFFFF !important;
+    border-bottom: 3px solid var(--mia-accent) !important;
+    border-radius: var(--mia-radius-lg) var(--mia-radius-lg) 0 0 !important;
+    padding: 11px 16px !important;
+}
+
+.panel-inverse > .panel-heading .panel-title {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+}
+
+.panel-body {
+    padding: 16px !important;
+    color: var(--mia-text) !important;
+}
+
+.modal-header,
+.modal-footer,
+.card-header,
+.card-footer,
+.dropdown-header,
+.dropdown-footer {
+    border-color: var(--mia-border) !important;
+    color: var(--mia-text) !important;
+    background-color: var(--mia-surface-alt) !important;
+}
+
+.dropdown-item {
+    color: var(--mia-text) !important;
+}
+
+.dropdown-item:hover {
+    background-color: var(--mia-primary-soft) !important;
+    color: var(--mia-primary) !important;
+}
+
+.text-muted {
+    color: var(--mia-text-muted) !important;
+}
+
+/* ==========================================================================
+   6. TABEL DATA & DATATABLES (COMPACT + KONTRAS PENUH)
+   ========================================================================== */
+.panel-body .text-white,
+.panel-body .text-dark,
+.table,
+.table th,
+.table td,
+.dataTables_wrapper label,
+.dataTables_info,
+.dataTables_length,
+.dataTables_filter {
+    color: var(--mia-text) !important;
+}
+
+.table {
+    border-color: var(--mia-border) !important;
+}
+
+.table th,
+.table td {
+    border-color: var(--mia-border) !important;
+    padding: 8px 10px !important;
+    vertical-align: middle !important;
+}
+
+.table thead th {
+    background-color: var(--mia-surface-alt) !important;
+    color: var(--mia-text) !important;
+    font-family: var(--mia-font-heading) !important;
+    font-weight: 700 !important;
+    font-size: 12.5px !important;
+    border-bottom: 2px solid var(--mia-border) !important;
+}
+
+.table-hover > tbody > tr:hover > * {
+    background-color: var(--mia-primary-soft) !important;
+    color: var(--mia-text) !important;
+}
+
+.dataTables_wrapper select,
+.dataTables_wrapper input {
+    color: var(--mia-text) !important;
+    background-color: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-sm) !important;
+    padding: 4px 8px !important;
+}
+
+.pagination .page-link {
+    color: var(--mia-primary) !important;
+    background-color: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+}
+
+.pagination .page-item.active .page-link {
+    color: #FFFFFF !important;
+    background-color: var(--mia-primary) !important;
+    border-color: var(--mia-primary) !important;
+}
+
+.pagination .page-item.disabled .page-link {
+    color: var(--mia-text-muted) !important;
+    background-color: var(--mia-surface-alt) !important;
+    border-color: var(--mia-border) !important;
+}
+
+/* ==========================================================================
+   7. FORM INPUT, SELECT2 & TOMBOL (RADIUS 8px - 10px)
+   ========================================================================== */
+.form-control,
+.form-select {
+    color: var(--mia-text) !important;
+    background-color: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-sm) !important;
+    padding: 7px 11px;
+    font-size: 13px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--mia-primary) !important;
+    box-shadow: 0 0 0 0.2rem rgba(0, 112, 60, 0.2) !important;
+}
+
+.form-control::placeholder {
+    color: var(--mia-text-muted) !important;
+    opacity: 1 !important;
+}
+
+select option {
+    color: var(--mia-text) !important;
+    background-color: var(--mia-surface) !important;
+}
+
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    background-color: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-sm) !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--mia-text) !important;
+}
+
+.select2-dropdown {
+    background-color: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+}
+
+.select2-results__option {
+    color: var(--mia-text) !important;
+    background-color: var(--mia-surface) !important;
+}
+
+.select2-results__option--highlighted[aria-selected] {
+    background-color: var(--mia-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.btn {
+    border-radius: var(--mia-radius-sm) !important;
+    font-weight: 600;
+}
+
+.btn-primary,
+.btn-success {
+    background-color: var(--mia-primary) !important;
+    border-color: var(--mia-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+.btn-success:hover {
+    background-color: var(--mia-primary-hover) !important;
+    border-color: var(--mia-primary-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-warning {
+    background-color: var(--mia-accent) !important;
+    border-color: var(--mia-accent) !important;
+    color: #0F172A !important;
+}
+
+.btn-warning:hover {
+    background-color: var(--mia-accent-hover) !important;
+    border-color: var(--mia-accent-hover) !important;
+    color: #0F172A !important;
+}
+
+.btn-secondary {
+    background-color: #64748B !important;
+    border-color: #64748B !important;
+    color: #FFFFFF !important;
+}
+
+.form-check-label,
+.radio label,
+.checkbox label {
+    color: var(--mia-text) !important;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   8. SWEETALERT2 RESPONSIF & SELURUH DIALOG
+   ========================================================================== */
+.swal2-popup {
+    background: var(--mia-surface) !important;
+    color: var(--mia-text) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-lg) !important;
+    font-family: var(--mia-font-body) !important;
+    max-width: 360px !important;
+}
+
+.swal2-title {
+    font-family: var(--mia-font-heading) !important;
+    color: var(--mia-text) !important;
+    font-size: 1.2rem !important;
+}
+
+.swal2-html-container {
+    color: var(--mia-text-muted) !important;
+    font-size: 0.92rem !important;
+}
+
+.swal2-confirm {
+    background-color: var(--mia-primary) !important;
+    color: #FFFFFF !important;
+    border-radius: var(--mia-radius-sm) !important;
+}
+
+.swal2-cancel {
+    background-color: #64748B !important;
+    color: #FFFFFF !important;
+    border-radius: var(--mia-radius-sm) !important;
+}
+
+/* ==========================================================================
+   9. AUTH / LOGIN HALAMAN KHUSUS
+   ========================================================================== */
+.login.login-v2 .login-cover-bg {
+    background: linear-gradient(135deg, rgba(0, 77, 41, 0.9), rgba(0, 112, 60, 0.78)) !important;
+}
+
+.login.login-v2 .login-container {
+    background: var(--mia-surface) !important;
+    color: var(--mia-text) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: var(--mia-radius-lg) !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25) !important;
+    padding: 28px !important;
+}
+
+.login.login-v2 .brand,
+.login.login-v2 .brand small {
+    color: var(--mia-text) !important;
+}

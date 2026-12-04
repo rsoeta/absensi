@@ -3,9 +3,9 @@
 
 <?php
 $warnaUtama = (!empty($cfg['landing_warna_utama']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_utama']))
-    ? $cfg['landing_warna_utama'] : '#003366';
+    ? $cfg['landing_warna_utama'] : '#00703c';
 $warnaAksen = (!empty($cfg['landing_warna_aksen']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_aksen']))
-    ? $cfg['landing_warna_aksen'] : '#ffd700';
+    ? $cfg['landing_warna_aksen'] : '#facc15';
 
 $bannerFile = !empty($cfg['banner_landing']) ? basename((string) $cfg['banner_landing']) : '';
 $bannerPreview = ($bannerFile !== '' && is_file(FCPATH . 'assets/img/banner/' . $bannerFile))
@@ -21,10 +21,56 @@ $tabLabels = [
     'berita'          => 'Berita Terbaru',
 ];
 
-$isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') === 'muhammadiyah');
+$temaAktif = $sett_apps->tema_aplikasi ?? 'persis';
+$isPersisTheme = ($temaAktif === 'persis' || $temaAktif === 'default' || $temaAktif === '');
+$isLightTheme = ($temaAktif === 'muhammadiyah');
 ?>
 
 <style>
+<?php if ($isPersisTheme) : ?>
+    .landing-cms-tabs {
+        border-bottom: 2px solid var(--mia-primary) !important;
+        gap: 6px;
+    }
+
+    .landing-cms-tabs .nav-link {
+        border: 1px solid var(--mia-border) !important;
+        border-bottom: none !important;
+        background-color: var(--mia-surface-alt) !important;
+        color: var(--mia-text) !important;
+        font-weight: 600;
+        border-radius: 8px 8px 0 0;
+        padding: 8px 14px;
+        transition: all 0.2s ease;
+    }
+
+    .landing-cms-tabs .nav-link:hover {
+        background-color: var(--mia-primary-soft) !important;
+        color: var(--mia-primary) !important;
+    }
+
+    .landing-cms-tabs .nav-link.active {
+        background-color: var(--mia-primary) !important;
+        border-color: var(--mia-primary) !important;
+        color: #ffffff !important;
+    }
+
+    .landing-cms-tabs .nav-link.active .badge {
+        background-color: var(--mia-accent) !important;
+        color: #0F172A !important;
+    }
+
+    .landing-cms-card {
+        background-color: var(--mia-surface) !important;
+        color: var(--mia-text) !important;
+        border-color: var(--mia-border) !important;
+    }
+
+    .landing-cms-card .card-header {
+        background-color: var(--mia-surface-alt) !important;
+        color: var(--mia-primary) !important;
+    }
+<?php else : ?>
     .landing-cms-tabs {
         border-bottom: 2px solid <?= $isLightTheme ? '#123e87' : 'rgba(255, 255, 255, 0.2)' ?> !important;
         gap: 6px;
@@ -66,6 +112,7 @@ $isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') =
         background-color: <?= $isLightTheme ? '#f1f5f9' : 'rgba(255, 255, 255, 0.1)' ?> !important;
         color: <?= $isLightTheme ? '#123e87' : '#ffffff' ?> !important;
     }
+<?php endif; ?>
 </style>
 
 <div id="content" class="app-content">
@@ -120,7 +167,7 @@ $isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') =
                                             <div class="d-flex align-items-center gap-2">
                                                 <input type="color" id="landing_warna_utama" name="landing_warna_utama" class="form-control form-control-color" value="<?= esc($warnaUtama, 'attr') ?>" style="width:60px; height:38px; padding:2px;">
                                                 <code id="hex_utama"><?= esc($warnaUtama) ?></code>
-                                                <button type="button" class="btn btn-xs btn-outline-secondary" onclick="document.getElementById('landing_warna_utama').value='#003366'; document.getElementById('hex_utama').textContent='#003366';">Reset Default</button>
+                                                <button type="button" class="btn btn-xs btn-outline-secondary" onclick="document.getElementById('landing_warna_utama').value='#00703c'; document.getElementById('hex_utama').textContent='#00703c';">Reset Default</button>
                                             </div>
                                             <small class="text-muted">Mengatur warna navbar, footer, judul section, dan tombol.</small>
                                         </td>
@@ -131,7 +178,7 @@ $isLightTheme = (isset($sett_apps) && ($sett_apps->tema_aplikasi ?? 'default') =
                                             <div class="d-flex align-items-center gap-2">
                                                 <input type="color" id="landing_warna_aksen" name="landing_warna_aksen" class="form-control form-control-color" value="<?= esc($warnaAksen, 'attr') ?>" style="width:60px; height:38px; padding:2px;">
                                                 <code id="hex_aksen"><?= esc($warnaAksen) ?></code>
-                                                <button type="button" class="btn btn-xs btn-outline-secondary" onclick="document.getElementById('landing_warna_aksen').value='#ffd700'; document.getElementById('hex_aksen').textContent='#ffd700';">Reset Default</button>
+                                                <button type="button" class="btn btn-xs btn-outline-secondary" onclick="document.getElementById('landing_warna_aksen').value='#facc15'; document.getElementById('hex_aksen').textContent='#facc15';">Reset Default</button>
                                             </div>
                                             <small class="text-muted">Mengatur warna highlight menu navbar saat diarahkan kursor.</small>
                                         </td>

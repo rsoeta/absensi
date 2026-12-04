@@ -6,23 +6,9 @@ $namaSekolah = !empty($sett_apps->nama_sekolah)
     : (!empty($sett_apps->nama_aplikasi) ? (string) $sett_apps->nama_aplikasi : 'Sistem Absensi Sekolah');
 
 $warnaUtama = (!empty($cfg['landing_warna_utama']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_utama']))
-    ? $cfg['landing_warna_utama'] : '#003366';
+    ? $cfg['landing_warna_utama'] : '#00703C';
 $warnaAksen = (!empty($cfg['landing_warna_aksen']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_aksen']))
-    ? $cfg['landing_warna_aksen'] : '#ffd700';
-
-[$r, $g, $b] = sscanf($warnaUtama, '#%02x%02x%02x');
-$luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
-$onPrimaryText = ($luminance > 0.62) ? '#111827' : '#ffffff';
-$navHoverBg = ($luminance > 0.62) ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.15)';
-
-[$ar, $ag, $ab] = sscanf($warnaAksen, '#%02x%02x%02x');
-$accentLum = (0.299 * $ar + 0.587 * $ag + 0.114 * $ab) / 255;
-$navHoverColor = (abs($luminance - $accentLum) < 0.25)
-    ? (($luminance > 0.62) ? '#000000' : '#ffd700')
-    : $warnaAksen;
-$headingColor = ($luminance > 0.72)
-    ? sprintf('#%02x%02x%02x', (int) round($r * 0.45), (int) round($g * 0.45), (int) round($b * 0.45))
-    : $warnaUtama;
+    ? $cfg['landing_warna_aksen'] : '#FACC15';
 
 $logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
 $hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
@@ -74,15 +60,55 @@ if ($hasThumb) {
       'themeColor'    => $warnaUtama,
       'publishedTime' => !empty($berita->tanggal) ? date('c', strtotime($berita->tanggal)) : '',
   ]) ?>
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('mia_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" type="image/png" href="<?= esc($logoUrl, 'attr') ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary-color: <?= $warnaUtama ?>;
-      --accent-color: <?= $warnaAksen ?>;
-      --on-primary-color: <?= $onPrimaryText ?>;
-      --nav-hover-color: <?= $navHoverColor ?>;
-      --nav-hover-bg: <?= $navHoverBg ?>;
-      --heading-color: <?= $headingColor ?>;
+      --mia-primary: <?= $warnaUtama ?>;
+      --mia-primary-hover: #005A30;
+      --mia-primary-soft: #E6F4ED;
+      --mia-accent: <?= $warnaAksen ?>;
+      --mia-accent-hover: #EAB308;
+      --mia-accent-soft: #FEF9C3;
+      --mia-accent-text: #854D0E;
+      --mia-bg: #F8FAF9;
+      --mia-surface: #FFFFFF;
+      --mia-text: #1E293B;
+      --mia-text-muted: #64748B;
+      --mia-border: #E2E8F0;
+      --mia-footer-bg: #004D29;
+      --mia-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --mia-font-heading: 'Plus Jakarta Sans', 'Poppins', sans-serif;
+      --mia-font-body: 'Inter', 'Segoe UI', sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --mia-bg: #0B1912;
+      --mia-surface: #12261C;
+      --mia-border: #1E3A2B;
+      --mia-primary: #10B981;
+      --mia-primary-hover: #059669;
+      --mia-primary-soft: rgba(16, 185, 129, 0.16);
+      --mia-accent: #FDE047;
+      --mia-accent-hover: #FACC15;
+      --mia-accent-soft: rgba(253, 224, 71, 0.16);
+      --mia-accent-text: #FDE047;
+      --mia-text: #F1F5F9;
+      --mia-text-muted: #94A3B8;
+      --mia-footer-bg: #07140E;
+      --mia-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
 
     * {
@@ -92,99 +118,154 @@ if ($hasThumb) {
     }
 
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: var(--mia-font-body);
       line-height: 1.75;
-      color: #333;
-      background: #f8f9fa;
+      color: var(--mia-text);
+      background: var(--mia-bg);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
 
-    nav {
-      background: var(--primary-color);
-      padding: 12px 20px;
+    h1, h2, h3, .brand, .btn-cta {
+      font-family: var(--mia-font-heading);
+      letter-spacing: -0.015em;
+    }
+
+    .top-nav {
+      background: var(--mia-surface);
+      border-bottom: 1px solid var(--mia-border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 1000;
     }
 
-    nav .brand {
+    .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      color: var(--on-primary-color);
+      color: var(--mia-text);
       text-decoration: none;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.98rem;
     }
 
-    nav .brand img {
+    .brand img {
       width: 34px;
       height: 34px;
       object-fit: contain;
-      border-radius: 4px;
+      border-radius: 8px;
     }
 
-    nav .nav-links a {
-      color: var(--on-primary-color);
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link-home {
+      color: var(--mia-text);
       text-decoration: none;
       font-weight: 600;
-      margin-left: 8px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      transition: color 0.2s, background-color 0.2s;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.88rem;
     }
 
-    nav .nav-links a:hover {
-      color: var(--nav-hover-color);
-      background: var(--nav-hover-bg);
+    .nav-link-home:hover {
+      background: var(--mia-primary-soft);
+      color: var(--mia-primary);
+    }
+
+    .theme-toggle-btn {
+      background: var(--mia-primary-soft);
+      color: var(--mia-primary);
+      border: 1px solid var(--mia-border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cta {
+      background: var(--mia-accent);
+      color: #0F172A;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 8px;
+    }
+
+    .btn-cta:hover {
+      background: var(--mia-accent-hover);
     }
 
     main {
       flex: 1;
       max-width: 900px;
       width: 100%;
-      margin: 30px auto;
-      padding: 0 15px;
+      margin: 28px auto;
+      padding: 0 16px;
     }
 
     .article-card {
-      background: #fff;
-      padding: 30px;
+      background: var(--mia-surface);
+      border: 1px solid var(--mia-border);
+      border-top: 4px solid var(--mia-primary);
+      padding: 28px;
       border-radius: 12px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      box-shadow: var(--mia-shadow);
     }
 
     .back-link {
       display: inline-block;
-      margin-bottom: 16px;
-      color: var(--heading-color);
+      margin-bottom: 14px;
+      color: var(--mia-primary);
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
 
     .back-link:hover {
       text-decoration: underline;
     }
 
-    .article-title {
-      color: var(--heading-color);
-      font-size: clamp(1.5rem, 3.5vw, 2.1rem);
-      line-height: 1.3;
+    .article-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--mia-accent-soft);
+      color: var(--mia-accent-text);
+      font-size: 0.75rem;
+      font-weight: 700;
       margin-bottom: 10px;
     }
 
+    .article-title {
+      color: var(--mia-text);
+      font-size: clamp(1.45rem, 3.5vw, 2.05rem);
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
     .article-meta {
-      color: #6c757d;
-      font-size: 0.9rem;
+      color: var(--mia-text-muted);
+      font-size: 0.88rem;
       margin-bottom: 20px;
     }
 
@@ -197,18 +278,18 @@ if ($hasThumb) {
     }
 
     .article-body {
-      font-size: 1rem;
-      color: #2c2c2c;
+      font-size: 0.98rem;
+      color: var(--mia-text);
       text-align: justify;
     }
 
     .related-section {
-      margin-top: 36px;
+      margin-top: 32px;
     }
 
     .related-section h2 {
-      color: var(--heading-color);
-      font-size: 1.35rem;
+      color: var(--mia-text);
+      font-size: 1.3rem;
       margin-bottom: 14px;
     }
 
@@ -219,14 +300,16 @@ if ($hasThumb) {
     }
 
     .related-card {
-      background: #fff;
+      background: var(--mia-surface);
+      border: 1px solid var(--mia-border);
+      border-top: 3px solid var(--mia-primary);
       padding: 16px;
-      border-radius: 10px;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+      border-radius: 12px;
+      box-shadow: var(--mia-shadow);
       text-decoration: none;
       color: inherit;
       display: block;
-      transition: transform 0.2s;
+      transition: transform 0.2s ease;
     }
 
     .related-card:hover {
@@ -237,53 +320,58 @@ if ($hasThumb) {
       width: 100%;
       aspect-ratio: 16 / 9;
       object-fit: cover;
-      border-radius: 6px;
+      border-radius: 8px;
       margin-bottom: 10px;
     }
 
     .related-card h3 {
-      color: var(--heading-color);
-      font-size: 1.02rem;
+      color: var(--mia-text);
+      font-size: 1rem;
       margin-bottom: 6px;
     }
 
     .related-card span {
       font-size: 0.8rem;
-      color: #6c757d;
+      color: var(--mia-text-muted);
     }
 
     footer {
-      background: var(--primary-color);
-      color: var(--on-primary-color);
+      background: var(--mia-footer-bg);
+      color: #E2E8F0;
+      border-top: 4px solid var(--mia-accent);
       text-align: center;
-      padding: 18px 15px;
+      padding: 20px 16px;
       margin-top: 40px;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
     }
 
     @media (max-width: 600px) {
       .article-card {
-        padding: 20px;
+        padding: 18px;
       }
     }
   </style>
 </head>
 
 <body>
-  <nav>
-    <a href="<?= base_url('/') ?>" class="brand">
-      <img src="<?= esc($logoUrl, 'attr') ?>" alt="Logo">
-      <span><?= esc($namaSekolah) ?></span>
-    </a>
-    <div class="nav-links">
-      <a href="<?= base_url('/') ?>">&larr; Beranda</a>
-      <a href="<?= base_url('auth') ?>">Login</a>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <a href="<?= base_url('/') ?>" class="brand">
+        <img src="<?= esc($logoUrl, 'attr') ?>" alt="Logo">
+        <span><?= esc($namaSekolah) ?></span>
+      </a>
+      <div class="nav-actions">
+        <a href="<?= base_url('/') ?>" class="nav-link-home">&larr; Beranda</a>
+        <button type="button" id="publicThemeToggle" class="theme-toggle-btn" title="Mode Terang / Gelap">&#9790;</button>
+        <a href="<?= base_url('auth') ?>" class="btn-cta">Login</a>
+      </div>
     </div>
   </nav>
 
   <main>
     <article class="article-card">
-      <a href="<?= base_url('/#berita') ?>" class="back-link">&larr; Kembali ke Daftar Berita</a>
+      <a href="<?= base_url('/#berita') ?>" class="back-link">&larr; Kembali ke Daftar Berita</a><br>
+      <span class="article-badge">Berita Sekolah</span>
       <h1 class="article-title"><?= esc($berita->judul) ?></h1>
       <?php if (!empty($berita->tanggal)) : ?>
         <div class="article-meta">Dipublikasikan pada <?= esc(date('d M Y', strtotime($berita->tanggal))) ?></div>
@@ -323,8 +411,26 @@ if ($hasThumb) {
   </main>
 
   <footer>
-    <p>&copy; <?= date('Y') ?> <?= esc($namaSekolah) ?>. All rights reserved.</p>
+    <p>&copy; <?= date('Y') ?> <strong><?= esc($namaSekolah) ?></strong>. All rights reserved.</p>
   </footer>
+
+  <script>
+    (function() {
+      var toggleBtn = document.getElementById('publicThemeToggle');
+      if (!toggleBtn) return;
+      function syncBtn() {
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        toggleBtn.innerHTML = isDark ? '&#9728;' : '&#9790;';
+      }
+      syncBtn();
+      toggleBtn.addEventListener('click', function() {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('mia_theme', next); } catch (e) {}
+        syncBtn();
+      });
+    })();
+  </script>
 </body>
 
 </html>

@@ -83,10 +83,11 @@
                                 <td width='200'>Tema Tampilan Aplikasi</td>
                                 <td>
                                     <!-- Kita gunakan operator ?? sebagai fallback jika variabel belum terkirim -->
-                                    <?php $tema_aktif = $tema_aplikasi ?? 'default'; ?>
+                                    <?php $tema_aktif = $tema_aplikasi ?? 'persis'; ?>
                                     <select name="tema_aplikasi" id="tema_aplikasi" class="form-control">
-                                        <option value="default" <?= ($tema_aktif == 'default') ? 'selected' : '' ?>>Dark (Bawaan)</option>
-                                        <option value="muhammadiyah" <?= ($tema_aktif == 'muhammadiyah') ? 'selected' : '' ?>>Tema Muhammadiyah (Biru & Kuning)</option>
+                                        <option value="persis" <?= ($tema_aktif == 'persis' || $tema_aktif == 'default' || $tema_aktif == '') ? 'selected' : '' ?>>Modern Islamic Academic (Persis Emerald &amp; Gold)</option>
+                                        <option value="muhammadiyah" <?= ($tema_aktif == 'muhammadiyah') ? 'selected' : '' ?>>Tema Muhammadiyah (Biru &amp; Kuning)</option>
+                                        <option value="transparent" <?= ($tema_aktif == 'transparent') ? 'selected' : '' ?>>Dark Transparent (Klasik)</option>
                                     </select>
                                 </td>
                             </tr>

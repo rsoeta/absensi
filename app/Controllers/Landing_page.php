@@ -332,8 +332,8 @@ class Landing_page extends BaseController
 
         $this->upsertConfig('landing_tagline', trim((string) $this->request->getPost('landing_tagline')));
         $this->upsertConfig('landing_sejarah', trim((string) $this->request->getPost('landing_sejarah')));
-        $this->upsertConfig('landing_warna_utama', $this->sanitizeHexColor($this->request->getPost('landing_warna_utama'), '#003366'));
-        $this->upsertConfig('landing_warna_aksen', $this->sanitizeHexColor($this->request->getPost('landing_warna_aksen'), '#ffd700'));
+        $this->upsertConfig('landing_warna_utama', $this->sanitizeHexColor($this->request->getPost('landing_warna_utama'), '#00703c'));
+        $this->upsertConfig('landing_warna_aksen', $this->sanitizeHexColor($this->request->getPost('landing_warna_aksen'), '#facc15'));
         $this->upsertConfig('landing_wa', $waDigits);
         $this->upsertConfig('landing_email', $email);
 

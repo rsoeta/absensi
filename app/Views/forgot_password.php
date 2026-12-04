@@ -65,8 +65,15 @@
         <?php endif; ?>
     </style>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="<?= base_url('assets/css/vendor.min.css') ?>" rel="stylesheet" />
     <link href="<?= base_url('assets/css/transparent/app.min.css') ?>" rel="stylesheet" />
+    <?php $temaAktif = $sett_apps->tema_aplikasi ?? 'persis'; ?>
+    <?php if ($temaAktif === 'persis' || $temaAktif === 'default' || $temaAktif === '') : ?>
+        <link rel="stylesheet" href="<?= base_url('assets/css/tema_persis.css') ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.js"></script>
 </head>
@@ -97,7 +104,7 @@
 
                 <div class="login-content">
                     <div class="mb-4">
-                        <h4 class="mb-2" style="color: #ffd500; font-weight: 700;">Lupa Password</h4>
+                        <h4 class="mb-2" style="color: var(--mia-primary, #ffd500); font-weight: 700;">Lupa Password</h4>
                         <p class="fs-13px text-gray-400 mb-0">
                             Masukkan Username (NISN / NIP / Username) atau Email Anda yang terdaftar untuk menerima link reset kata sandi.
                         </p>
