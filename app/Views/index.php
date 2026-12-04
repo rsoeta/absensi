@@ -19,6 +19,21 @@ $warnaUtama = (!empty($cfg['landing_warna_utama']) && preg_match('/^#[0-9a-fA-F]
 $warnaAksen = (!empty($cfg['landing_warna_aksen']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_aksen']))
     ? $cfg['landing_warna_aksen'] : '#ffd700';
 
+// Hitung luminansi agar teks navbar/footer & judul selalu kontras dengan warna tema
+[$r, $g, $b] = sscanf($warnaUtama, '#%02x%02x%02x');
+$luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
+$onPrimaryText = ($luminance > 0.62) ? '#111827' : '#ffffff';
+$navHoverBg = ($luminance > 0.62) ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.15)';
+
+[$ar, $ag, $ab] = sscanf($warnaAksen, '#%02x%02x%02x');
+$accentLum = (0.299 * $ar + 0.587 * $ag + 0.114 * $ab) / 255;
+$navHoverColor = (abs($luminance - $accentLum) < 0.25)
+    ? (($luminance > 0.62) ? '#000000' : '#ffd700')
+    : $warnaAksen;
+$headingColor = ($luminance > 0.72)
+    ? sprintf('#%02x%02x%02x', (int) round($r * 0.45), (int) round($g * 0.45), (int) round($b * 0.45))
+    : $warnaUtama;
+
 $logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
 $hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
 $logoUrl = $hasCustomLogo
@@ -124,6 +139,10 @@ if (!empty($galeri)) {
     :root {
       --primary-color: <?= $warnaUtama ?>;
       --accent-color: <?= $warnaAksen ?>;
+      --on-primary-color: <?= $onPrimaryText ?>;
+      --nav-hover-color: <?= $navHoverColor ?>;
+      --nav-hover-bg: <?= $navHoverBg ?>;
+      --heading-color: <?= $headingColor ?>;
     }
 
     /* ====== RESET & GLOBAL ====== */
@@ -144,7 +163,7 @@ if (!empty($galeri)) {
     h2 {
       text-align: center;
       margin: 30px 0 15px;
-      color: var(--primary-color);
+      color: var(--heading-color);
       font-size: clamp(1.5rem, 4vw, 2rem);
     }
 
@@ -193,17 +212,20 @@ if (!empty($galeri)) {
     }
 
     nav a {
-      color: white;
-      margin: 0 12px;
+      color: var(--on-primary-color);
+      margin: 0 4px;
+      padding: 6px 10px;
+      border-radius: 6px;
       text-decoration: none;
       font-weight: 600;
       font-size: 0.95rem;
       display: inline-block;
-      transition: color 0.2s;
+      transition: color 0.2s, background-color 0.2s;
     }
 
     nav a:hover {
-      color: var(--accent-color);
+      color: var(--nav-hover-color);
+      background: var(--nav-hover-bg);
     }
 
     /* ====== SECTION & GRID ====== */
@@ -241,7 +263,7 @@ if (!empty($galeri)) {
 
     .card h3 {
       font-size: 1.15rem;
-      color: var(--primary-color);
+      color: var(--heading-color);
       margin-bottom: 8px;
     }
 
@@ -269,7 +291,7 @@ if (!empty($galeri)) {
       display: inline-block;
       margin-top: auto;
       padding-top: 12px;
-      color: var(--primary-color);
+      color: var(--heading-color);
       font-weight: 600;
       font-size: 0.9rem;
       text-decoration: none;
@@ -336,7 +358,7 @@ if (!empty($galeri)) {
       transform: translateY(-50%);
       background: var(--primary-color);
       opacity: 0.85;
-      color: #fff;
+      color: var(--on-primary-color);
       border: none;
       padding: 10px 14px;
       cursor: pointer;
@@ -372,7 +394,7 @@ if (!empty($galeri)) {
     .social-links a {
       display: inline-block;
       margin: 4px 8px;
-      color: var(--primary-color);
+      color: var(--heading-color);
       font-weight: 600;
       text-decoration: none;
       font-size: 0.9rem;
@@ -404,7 +426,7 @@ if (!empty($galeri)) {
     /* ====== FOOTER ====== */
     footer {
       background: var(--primary-color);
-      color: white;
+      color: var(--on-primary-color);
       text-align: center;
       padding: 20px 15px;
       margin-top: 30px;

@@ -10,6 +10,20 @@ $warnaUtama = (!empty($cfg['landing_warna_utama']) && preg_match('/^#[0-9a-fA-F]
 $warnaAksen = (!empty($cfg['landing_warna_aksen']) && preg_match('/^#[0-9a-fA-F]{6}$/', $cfg['landing_warna_aksen']))
     ? $cfg['landing_warna_aksen'] : '#ffd700';
 
+[$r, $g, $b] = sscanf($warnaUtama, '#%02x%02x%02x');
+$luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
+$onPrimaryText = ($luminance > 0.62) ? '#111827' : '#ffffff';
+$navHoverBg = ($luminance > 0.62) ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.15)';
+
+[$ar, $ag, $ab] = sscanf($warnaAksen, '#%02x%02x%02x');
+$accentLum = (0.299 * $ar + 0.587 * $ag + 0.114 * $ab) / 255;
+$navHoverColor = (abs($luminance - $accentLum) < 0.25)
+    ? (($luminance > 0.62) ? '#000000' : '#ffd700')
+    : $warnaAksen;
+$headingColor = ($luminance > 0.72)
+    ? sprintf('#%02x%02x%02x', (int) round($r * 0.45), (int) round($g * 0.45), (int) round($b * 0.45))
+    : $warnaUtama;
+
 $logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
 $hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
 $logoUrl = $hasCustomLogo
@@ -35,6 +49,10 @@ if ($kontenBerita === '') {
     :root {
       --primary-color: <?= $warnaUtama ?>;
       --accent-color: <?= $warnaAksen ?>;
+      --on-primary-color: <?= $onPrimaryText ?>;
+      --nav-hover-color: <?= $navHoverColor ?>;
+      --nav-hover-bg: <?= $navHoverBg ?>;
+      --heading-color: <?= $headingColor ?>;
     }
 
     * {
@@ -70,7 +88,7 @@ if ($kontenBerita === '') {
       display: flex;
       align-items: center;
       gap: 10px;
-      color: #fff;
+      color: var(--on-primary-color);
       text-decoration: none;
       font-weight: 700;
       font-size: 1rem;
@@ -84,15 +102,19 @@ if ($kontenBerita === '') {
     }
 
     nav .nav-links a {
-      color: #fff;
+      color: var(--on-primary-color);
       text-decoration: none;
       font-weight: 600;
-      margin-left: 16px;
+      margin-left: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
       font-size: 0.95rem;
+      transition: color 0.2s, background-color 0.2s;
     }
 
     nav .nav-links a:hover {
-      color: var(--accent-color);
+      color: var(--nav-hover-color);
+      background: var(--nav-hover-bg);
     }
 
     main {
@@ -113,7 +135,7 @@ if ($kontenBerita === '') {
     .back-link {
       display: inline-block;
       margin-bottom: 16px;
-      color: var(--primary-color);
+      color: var(--heading-color);
       text-decoration: none;
       font-weight: 600;
       font-size: 0.92rem;
@@ -124,7 +146,7 @@ if ($kontenBerita === '') {
     }
 
     .article-title {
-      color: var(--primary-color);
+      color: var(--heading-color);
       font-size: clamp(1.5rem, 3.5vw, 2.1rem);
       line-height: 1.3;
       margin-bottom: 10px;
@@ -155,7 +177,7 @@ if ($kontenBerita === '') {
     }
 
     .related-section h2 {
-      color: var(--primary-color);
+      color: var(--heading-color);
       font-size: 1.35rem;
       margin-bottom: 14px;
     }
@@ -190,7 +212,7 @@ if ($kontenBerita === '') {
     }
 
     .related-card h3 {
-      color: var(--primary-color);
+      color: var(--heading-color);
       font-size: 1.02rem;
       margin-bottom: 6px;
     }
@@ -202,7 +224,7 @@ if ($kontenBerita === '') {
 
     footer {
       background: var(--primary-color);
-      color: #fff;
+      color: var(--on-primary-color);
       text-align: center;
       padding: 18px 15px;
       margin-top: 40px;
