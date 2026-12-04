@@ -353,48 +353,79 @@ class Pegawai extends BaseController
             ]);
         }
 
-        $sheet = $objExcel->getActiveSheet()->toArray(null, true, true, true);
+        $sheet      = $objExcel->getActiveSheet()->toArray(null, true, true, true);
+        $validRows  = [];
+        $seenNip    = [];
+        $slotPlaced = false;
 
         for ($i = 3; $i <= count($sheet); $i++) {
-            $identity_number = $sheet[$i]['A'];
-            $nama_pegawai    = $sheet[$i]['B'];
-            $jenis_kelamin   = $sheet[$i]['C'];
-            $status_pegawai  = $sheet[$i]['D'];
-            $alamat          = $sheet[$i]['E'];
-            $no_hp           = $sheet[$i]['F'];
-            $tempat_lahir    = $sheet[$i]['G'];
-            $tanggal_lahir   = $sheet[$i]['H'];
-            $password        = $sheet[$i]['I'];
+            $identity_number = trim((string) ($sheet[$i]['A'] ?? ''));
+            $nama_pegawai    = trim((string) ($sheet[$i]['B'] ?? ''));
+            $jenis_kelamin   = trim((string) ($sheet[$i]['C'] ?? ''));
+            $status_pegawai  = trim((string) ($sheet[$i]['D'] ?? ''));
+            $alamat          = trim((string) ($sheet[$i]['E'] ?? ''));
+            $no_hp           = trim((string) ($sheet[$i]['F'] ?? ''));
+            $tempat_lahir    = trim((string) ($sheet[$i]['G'] ?? ''));
+            $tanggal_lahir   = trim((string) ($sheet[$i]['H'] ?? ''));
+            $password        = trim((string) ($sheet[$i]['I'] ?? ''));
 
-            if (empty($identity_number) && empty($nama_pegawai)) continue;
+            if ($identity_number === '' && $nama_pegawai === '') continue;
 
-            $cekdatadidb = $this->db->table('user')->where('username', $identity_number)->get()->getRow();
+            $cekdatadidb = ($identity_number !== '')
+                ? $this->db->table('user')->where('username', $identity_number)->get()->getRow()
+                : null;
+            $isDuplicateInFile = ($identity_number !== '' && isset($seenNip[$identity_number]));
 
-            if ($cekdatadidb) {
+            if ($identity_number === '' || $cekdatadidb || $isDuplicateInFile) {
                 $str .= '<tr class="bg-danger not-allowed-to-insert-excel text-white">
-                            <td>' . $identity_number . '</td>
-                            <td>' . $nama_pegawai . '</td>
-                            <td>' . $jenis_kelamin . '</td>
-                            <td>' . $status_pegawai . '</td>
-                            <td>' . $alamat . '</td>
-                            <td>' . $no_hp . '</td>
-                            <td>' . $tempat_lahir . '</td>
-                            <td>' . $tanggal_lahir . '</td>
-                            <td>' . $password . '</td>
+                            <td>' . esc($identity_number) . '</td>
+                            <td>' . esc($nama_pegawai) . '</td>
+                            <td>' . esc($jenis_kelamin) . '</td>
+                            <td>' . esc($status_pegawai) . '</td>
+                            <td>' . esc($alamat) . '</td>
+                            <td>' . esc($no_hp) . '</td>
+                            <td>' . esc($tempat_lahir) . '</td>
+                            <td>' . esc($tanggal_lahir) . '</td>
+                            <td>' . esc($password) . '</td>
                         </tr>';
             } else {
+                $seenNip[$identity_number] = true;
+                $validRows[] = [
+                    'nip'            => $identity_number,
+                    'nama_pegawai'   => $nama_pegawai,
+                    'jenis_kelamin'  => $jenis_kelamin,
+                    'status_pegawai' => $status_pegawai,
+                    'alamat'         => $alamat,
+                    'no_hp'          => $no_hp,
+                    'tempat_lahir'   => $tempat_lahir,
+                    'tanggal_lahir'  => $tanggal_lahir,
+                    'password'       => $password,
+                ];
+
+                $slot = '';
+                if (!$slotPlaced) {
+                    $slot = '<!--IMPORT_PAYLOAD_SLOT-->';
+                    $slotPlaced = true;
+                }
+
+                // Kirim payload JSON tunggal agar tidak terpotong batas max_input_vars PHP
                 $str .= '<tr>
-                            <td>' . $identity_number . '<input type="hidden" value="' . $identity_number . '" class="nip" name="nip[]"/></td>
-                            <td>' . $nama_pegawai . '<input type="hidden" value="' . $nama_pegawai . '" class="nama_pegawai" name="nama_pegawai[]"/></td>
-                            <td>' . $jenis_kelamin . '<input type="hidden" value="' . $jenis_kelamin . '" class="jenis_kelamin" name="jenis_kelamin[]"/></td>
-                            <td>' . $status_pegawai . '<input type="hidden" value="' . $status_pegawai . '" class="status_pegawai" name="status_pegawai[]"/></td>
-                            <td>' . $alamat . '<input type="hidden" value="' . $alamat . '" class="alamat" name="alamat[]"/></td>
-                            <td>' . $no_hp . '<input type="hidden" value="' . $no_hp . '" class="no_hp" name="no_hp[]"/></td>
-                            <td>' . $tempat_lahir . '<input type="hidden" value="' . $tempat_lahir . '" class="tempat_lahir" name="tempat_lahir[]"/></td>
-                            <td>' . $tanggal_lahir . '<input type="hidden" value="' . $tanggal_lahir . '" class="tanggal_lahir" name="tanggal_lahir[]"/></td>
-                            <td>' . $password . '<input type="hidden" value="' . $password . '" class="password" name="password[]"/></td>
+                            <td>' . $slot . esc($identity_number) . '</td>
+                            <td>' . esc($nama_pegawai) . '</td>
+                            <td>' . esc($jenis_kelamin) . '</td>
+                            <td>' . esc($status_pegawai) . '</td>
+                            <td>' . esc($alamat) . '</td>
+                            <td>' . esc($no_hp) . '</td>
+                            <td>' . esc($tempat_lahir) . '</td>
+                            <td>' . esc($tanggal_lahir) . '</td>
+                            <td>' . esc($password) . '</td>
                         </tr>';
             }
+        }
+
+        if ($slotPlaced) {
+            $payloadInput = '<input type="hidden" name="import_payload" value="' . htmlspecialchars((string) json_encode($validRows, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"/>';
+            $str = str_replace('<!--IMPORT_PAYLOAD_SLOT-->', $payloadInput, $str);
         }
 
         if (file_exists($inputFileName)) {
@@ -410,56 +441,108 @@ class Pegawai extends BaseController
     public function insert_all_from_excel()
     {
         $this->checkAuth();
+        @set_time_limit(0);
 
-        $nip           = $this->request->getPost('nip');
-        $nama_pegawai  = $this->request->getPost('nama_pegawai');
-        $jenis_kelamin = $this->request->getPost('jenis_kelamin');
-        $status_pegawai= $this->request->getPost('status_pegawai');
-        $alamat        = $this->request->getPost('alamat');
-        $no_hp         = $this->request->getPost('no_hp');
-        $tempat_lahir  = $this->request->getPost('tempat_lahir');
-        $tanggal_lahir = $this->request->getPost('tanggal_lahir');
-        $password      = $this->request->getPost('password');
+        $rawPayload = (string) ($this->request->getPost('import_payload') ?? '');
+        $rows       = [];
 
-        if (!$nip) {
+        if ($rawPayload !== '') {
+            $decoded = json_decode($rawPayload, true);
+            if (is_array($decoded)) {
+                $rows = $decoded;
+            }
+        }
+
+        // Fallback kompatibel bila menerima POST array lama
+        if (empty($rows)) {
+            $nip = $this->request->getPost('nip');
+            if (is_array($nip)) {
+                $nama_pegawai   = (array) ($this->request->getPost('nama_pegawai') ?? []);
+                $jenis_kelamin  = (array) ($this->request->getPost('jenis_kelamin') ?? []);
+                $status_pegawai = (array) ($this->request->getPost('status_pegawai') ?? []);
+                $alamat         = (array) ($this->request->getPost('alamat') ?? []);
+                $no_hp          = (array) ($this->request->getPost('no_hp') ?? []);
+                $tempat_lahir   = (array) ($this->request->getPost('tempat_lahir') ?? []);
+                $tanggal_lahir  = (array) ($this->request->getPost('tanggal_lahir') ?? []);
+                $password       = (array) ($this->request->getPost('password') ?? []);
+
+                foreach ($nip as $key => $val) {
+                    $rows[] = [
+                        'nip'            => (string) ($val ?? ''),
+                        'nama_pegawai'   => (string) ($nama_pegawai[$key] ?? ''),
+                        'jenis_kelamin'  => (string) ($jenis_kelamin[$key] ?? ''),
+                        'status_pegawai' => (string) ($status_pegawai[$key] ?? ''),
+                        'alamat'         => (string) ($alamat[$key] ?? ''),
+                        'no_hp'          => (string) ($no_hp[$key] ?? ''),
+                        'tempat_lahir'   => (string) ($tempat_lahir[$key] ?? ''),
+                        'tanggal_lahir'  => (string) ($tanggal_lahir[$key] ?? ''),
+                        'password'       => (string) ($password[$key] ?? ''),
+                    ];
+                }
+            }
+        }
+
+        if (empty($rows)) {
             session()->setFlashdata('error', 'Tidak ada data valid yang diimpor.');
             return redirect()->to('/pegawai');
         }
 
-        foreach ($nip as $key => $value) {
+        $qrPath = FCPATH . 'assets/img/qr/pegawai/';
+        if (!is_dir($qrPath)) {
+            mkdir($qrPath, 0755, true);
+        }
+        $qrContext = stream_context_create(['http' => ['timeout' => 5]]);
+        $insertedCount = 0;
+
+        foreach ($rows as $row) {
+            $nipVal = trim((string) ($row['nip'] ?? ''));
+            if ($nipVal === '') {
+                continue;
+            }
+
+            if ($this->db->table('user')->where('username', $nipVal)->countAllResults() > 0) {
+                continue;
+            }
+
+            $namaPegawaiVal = (string) ($row['nama_pegawai'] ?? '');
+            $jkRaw          = (string) ($row['jenis_kelamin'] ?? '');
+            $passVal        = (string) ($row['password'] ?? $nipVal);
+            $tglRaw         = trim((string) ($row['tanggal_lahir'] ?? ''));
+            $tsLahir        = $tglRaw !== '' ? strtotime($tglRaw) : false;
+
             // Insert User Login (level 3 = Pegawai)
             $this->db->table('user')->insert([
-                'password' => sha1($password[$key]),
-                'username' => $value,
+                'password' => sha1($passVal),
+                'username' => $nipVal,
                 'level_id' => 3
             ]);
 
             // Generate QR Code
-            $image_name = $value . '_' . str_replace(' ', '_', $nama_pegawai[$key]) . '.png';
-            $qrPath = FCPATH . 'assets/img/qr/pegawai/';
-            if (!is_dir($qrPath)) mkdir($qrPath, 0777, true);
-
-            $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($value));
-            if ($qrData) {
+            $safeNama   = preg_replace('/[^A-Za-z0-9_\-]/', '_', $namaPegawaiVal);
+            $image_name = $nipVal . '_' . $safeNama . '.png';
+            $qrData     = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nipVal), false, $qrContext);
+            if ($qrData !== false) {
                 file_put_contents($qrPath . $image_name, $qrData);
             }
 
             // Insert Data Pegawai
             $this->db->table('pegawai')->insert([
-                'nip'               => $value,
-                'nama_pegawai'      => $nama_pegawai[$key],
-                'jk_kelamin'        => ($jenis_kelamin[$key] == 'Laki-laki' || $jenis_kelamin[$key] == 'L') ? 'L' : 'P',
-                'status_pegawai_id' => $status_pegawai[$key],
-                'alamat'            => $alamat[$key],
-                'no_hp'             => $no_hp[$key],
-                'tempat_lahir'      => $tempat_lahir[$key],
-                'tanggal_lahir'     => !empty($tanggal_lahir[$key]) ? date('Y-m-d', strtotime($tanggal_lahir[$key])) : null,
+                'nip'               => $nipVal,
+                'nama_pegawai'      => $namaPegawaiVal,
+                'jk_kelamin'        => ($jkRaw == 'Laki-laki' || $jkRaw == 'L') ? 'L' : 'P',
+                'status_pegawai_id' => (string) ($row['status_pegawai'] ?? ''),
+                'alamat'            => (string) ($row['alamat'] ?? ''),
+                'no_hp'             => (string) ($row['no_hp'] ?? ''),
+                'tempat_lahir'      => (string) ($row['tempat_lahir'] ?? ''),
+                'tanggal_lahir'     => $tsLahir !== false ? date('Y-m-d', $tsLahir) : null,
                 'photo'             => 'default.png',
                 'qr_code'           => $image_name,
             ]);
+
+            $insertedCount++;
         }
 
-        session()->setFlashdata('message', 'Import Data Excel Berhasil!');
+        session()->setFlashdata('message', 'Import Data Excel Berhasil! (' . $insertedCount . ' pegawai ditambahkan)');
         return redirect()->to('/pegawai');
     }
 }

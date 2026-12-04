@@ -362,53 +362,81 @@ class Guru extends BaseController
             die('Error loading file "' . pathinfo($inputFileName, PATHINFO_BASENAME) . '": ' . $e->getMessage());
         }
 
-        $sheet = $objExcel->getActiveSheet()->toArray(null, true, true, true);
-        $numrow = 1;
+        $sheet      = $objExcel->getActiveSheet()->toArray(null, true, true, true);
+        $validRows  = [];
+        $seenNip    = [];
+        $slotPlaced = false;
 
         for ($i = 3; $i <= count($sheet); $i++) {
-            $identity_number = $sheet[$i]['A'];
-            $nama_guru       = $sheet[$i]['B'];
-            $jenis_kelamin   = $sheet[$i]['C'];
-            $status_guru     = $sheet[$i]['D'];
-            $alamat          = $sheet[$i]['E'];
-            $no_hp           = $sheet[$i]['F'];
-            $tempat_lahir    = $sheet[$i]['G'];
-            $tanggal_lahir   = $sheet[$i]['H'];
-            $password        = $sheet[$i]['I'];
+            $identity_number = trim((string) ($sheet[$i]['A'] ?? ''));
+            $nama_guru       = trim((string) ($sheet[$i]['B'] ?? ''));
+            $jenis_kelamin   = trim((string) ($sheet[$i]['C'] ?? ''));
+            $status_guru     = trim((string) ($sheet[$i]['D'] ?? ''));
+            $alamat          = trim((string) ($sheet[$i]['E'] ?? ''));
+            $no_hp           = trim((string) ($sheet[$i]['F'] ?? ''));
+            $tempat_lahir    = trim((string) ($sheet[$i]['G'] ?? ''));
+            $tanggal_lahir   = trim((string) ($sheet[$i]['H'] ?? ''));
+            $password        = trim((string) ($sheet[$i]['I'] ?? ''));
 
             // Jika baris kosong, lewati
-            if (empty($identity_number) && empty($nama_guru)) continue;
+            if ($identity_number === '' && $nama_guru === '') continue;
 
-            $cekdatadidb = $this->db->table('user')->where('username', $identity_number)->get()->getRow();
+            $cekdatadidb = ($identity_number !== '')
+                ? $this->db->table('user')->where('username', $identity_number)->get()->getRow()
+                : null;
+            $isDuplicateInFile = ($identity_number !== '' && isset($seenNip[$identity_number]));
 
-            if ($cekdatadidb) {
-                // Jika data sudah ada (duplikat), baris ditandai warna merah
+            if ($identity_number === '' || $cekdatadidb || $isDuplicateInFile) {
+                // Jika data sudah ada atau duplikat, baris ditandai warna merah
                 $str .= '<tr class="bg-danger not-allowed-to-insert-excel text-white">
-                            <td>' . $identity_number . '</td>
-                            <td>' . $nama_guru . '</td>
-                            <td>' . $jenis_kelamin . '</td>
-                            <td>' . $status_guru . '</td>
-                            <td>' . $alamat . '</td>
-                            <td>' . $no_hp . '</td>
-                            <td>' . $tempat_lahir . '</td>
-                            <td>' . $tanggal_lahir . '</td>
-                            <td>' . $password . '</td>
+                            <td>' . esc($identity_number) . '</td>
+                            <td>' . esc($nama_guru) . '</td>
+                            <td>' . esc($jenis_kelamin) . '</td>
+                            <td>' . esc($status_guru) . '</td>
+                            <td>' . esc($alamat) . '</td>
+                            <td>' . esc($no_hp) . '</td>
+                            <td>' . esc($tempat_lahir) . '</td>
+                            <td>' . esc($tanggal_lahir) . '</td>
+                            <td>' . esc($password) . '</td>
                         </tr>';
             } else {
-                // Jika data aman untuk di-insert
+                $seenNip[$identity_number] = true;
+                $validRows[] = [
+                    'nip'           => $identity_number,
+                    'nama_guru'     => $nama_guru,
+                    'jenis_kelamin' => $jenis_kelamin,
+                    'status_guru'   => $status_guru,
+                    'alamat'        => $alamat,
+                    'no_hp'         => $no_hp,
+                    'tempat_lahir'  => $tempat_lahir,
+                    'tanggal_lahir' => $tanggal_lahir,
+                    'password'      => $password,
+                ];
+
+                $slot = '';
+                if (!$slotPlaced) {
+                    $slot = '<!--IMPORT_PAYLOAD_SLOT-->';
+                    $slotPlaced = true;
+                }
+
+                // Kirim payload JSON tunggal agar tidak terpotong batas max_input_vars PHP
                 $str .= '<tr>
-                            <td>' . $identity_number . '<input type="hidden" value="' . $identity_number . '" class="nip" name="nip[]"/></td>
-                            <td>' . $nama_guru . '<input type="hidden" value="' . $nama_guru . '" class="nama_guru" name="nama_guru[]"/></td>
-                            <td>' . $jenis_kelamin . '<input type="hidden" value="' . $jenis_kelamin . '" class="jenis_kelamin" name="jenis_kelamin[]"/></td>
-                            <td>' . $status_guru . '<input type="hidden" value="' . $status_guru . '" class="status_guru" name="status_guru[]"/></td>
-                            <td>' . $alamat . '<input type="hidden" value="' . $alamat . '" class="alamat" name="alamat[]"/></td>
-                            <td>' . $no_hp . '<input type="hidden" value="' . $no_hp . '" class="no_hp" name="no_hp[]"/></td>
-                            <td>' . $tempat_lahir . '<input type="hidden" value="' . $tempat_lahir . '" class="tempat_lahir" name="tempat_lahir[]"/></td>
-                            <td>' . $tanggal_lahir . '<input type="hidden" value="' . $tanggal_lahir . '" class="tanggal_lahir" name="tanggal_lahir[]"/></td>
-                            <td>' . $password . '<input type="hidden" value="' . $password . '" class="password" name="password[]"/></td>
+                            <td>' . $slot . esc($identity_number) . '</td>
+                            <td>' . esc($nama_guru) . '</td>
+                            <td>' . esc($jenis_kelamin) . '</td>
+                            <td>' . esc($status_guru) . '</td>
+                            <td>' . esc($alamat) . '</td>
+                            <td>' . esc($no_hp) . '</td>
+                            <td>' . esc($tempat_lahir) . '</td>
+                            <td>' . esc($tanggal_lahir) . '</td>
+                            <td>' . esc($password) . '</td>
                         </tr>';
             }
-            $numrow++;
+        }
+
+        if ($slotPlaced) {
+            $payloadInput = '<input type="hidden" name="import_payload" value="' . htmlspecialchars((string) json_encode($validRows, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"/>';
+            $str = str_replace('<!--IMPORT_PAYLOAD_SLOT-->', $payloadInput, $str);
         }
 
         // Hapus file sementara
@@ -426,57 +454,108 @@ class Guru extends BaseController
     public function insert_all_from_excel()
     {
         $this->checkAuth();
+        @set_time_limit(0);
 
-        $nip           = $this->request->getPost('nip');
-        $nama_guru     = $this->request->getPost('nama_guru');
-        $jenis_kelamin = $this->request->getPost('jenis_kelamin');
-        $status_guru   = $this->request->getPost('status_guru');
-        $alamat        = $this->request->getPost('alamat');
-        $no_hp         = $this->request->getPost('no_hp');
-        $tempat_lahir  = $this->request->getPost('tempat_lahir');
-        $tanggal_lahir = $this->request->getPost('tanggal_lahir');
-        $password      = $this->request->getPost('password');
+        $rawPayload = (string) ($this->request->getPost('import_payload') ?? '');
+        $rows       = [];
 
-        if (!$nip) {
+        if ($rawPayload !== '') {
+            $decoded = json_decode($rawPayload, true);
+            if (is_array($decoded)) {
+                $rows = $decoded;
+            }
+        }
+
+        // Fallback kompatibel bila menerima POST array lama
+        if (empty($rows)) {
+            $nip = $this->request->getPost('nip');
+            if (is_array($nip)) {
+                $nama_guru     = (array) ($this->request->getPost('nama_guru') ?? []);
+                $jenis_kelamin = (array) ($this->request->getPost('jenis_kelamin') ?? []);
+                $status_guru   = (array) ($this->request->getPost('status_guru') ?? []);
+                $alamat        = (array) ($this->request->getPost('alamat') ?? []);
+                $no_hp         = (array) ($this->request->getPost('no_hp') ?? []);
+                $tempat_lahir  = (array) ($this->request->getPost('tempat_lahir') ?? []);
+                $tanggal_lahir = (array) ($this->request->getPost('tanggal_lahir') ?? []);
+                $password      = (array) ($this->request->getPost('password') ?? []);
+
+                foreach ($nip as $key => $val) {
+                    $rows[] = [
+                        'nip'           => (string) ($val ?? ''),
+                        'nama_guru'     => (string) ($nama_guru[$key] ?? ''),
+                        'jenis_kelamin' => (string) ($jenis_kelamin[$key] ?? ''),
+                        'status_guru'   => (string) ($status_guru[$key] ?? ''),
+                        'alamat'        => (string) ($alamat[$key] ?? ''),
+                        'no_hp'         => (string) ($no_hp[$key] ?? ''),
+                        'tempat_lahir'  => (string) ($tempat_lahir[$key] ?? ''),
+                        'tanggal_lahir' => (string) ($tanggal_lahir[$key] ?? ''),
+                        'password'      => (string) ($password[$key] ?? ''),
+                    ];
+                }
+            }
+        }
+
+        if (empty($rows)) {
             session()->setFlashdata('error', 'Tidak ada data valid yang diimpor.');
             return redirect()->to('/guru');
         }
 
-        foreach ($nip as $key => $value) {
+        $qrPath = FCPATH . 'assets/img/qr/guru/';
+        if (!is_dir($qrPath)) {
+            mkdir($qrPath, 0755, true);
+        }
+        $qrContext = stream_context_create(['http' => ['timeout' => 5]]);
+        $insertedCount = 0;
+
+        foreach ($rows as $row) {
+            $nipVal = trim((string) ($row['nip'] ?? ''));
+            if ($nipVal === '') {
+                continue;
+            }
+
+            if ($this->db->table('user')->where('username', $nipVal)->countAllResults() > 0) {
+                continue;
+            }
+
+            $namaGuruVal = (string) ($row['nama_guru'] ?? '');
+            $passVal     = (string) ($row['password'] ?? $nipVal);
+            $tglRaw      = trim((string) ($row['tanggal_lahir'] ?? ''));
+            $tsLahir     = $tglRaw !== '' ? strtotime($tglRaw) : false;
+            $tglSql      = $tsLahir !== false ? date('Y-m-d', $tsLahir) : '1970-01-01';
+
             // Insert User Login
             $this->db->table('user')->insert([
-                'password' => sha1($password[$key]),
-                'username' => $value,
+                'password' => sha1($passVal),
+                'username' => $nipVal,
                 'level_id' => 2
             ]);
 
             // Generate QR Code via API
-            $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $nama_guru[$key]);
-            $image_name = $value . '_' . $safeNama . '.png';
-            $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($value));
-
-            $qrPath = FCPATH . 'assets/img/qr/guru/';
-            if (!is_dir($qrPath)) mkdir($qrPath, 0755, true);
+            $safeNama   = preg_replace('/[^A-Za-z0-9_\-]/', '_', $namaGuruVal);
+            $image_name = $nipVal . '_' . $safeNama . '.png';
+            $qrData     = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nipVal), false, $qrContext);
             if ($qrData !== false) {
                 file_put_contents($qrPath . $image_name, $qrData);
             }
 
             // Insert Data Guru
             $this->db->table('guru')->insert([
-                'nip'            => $value,
-                'nama_guru'      => $nama_guru[$key],
-                'jk_kelamin'     => $jenis_kelamin[$key],
-                'status_guru_id' => $status_guru[$key],
-                'alamat'         => $alamat[$key],
-                'no_hp'          => $no_hp[$key],
-                'tempat_lahir'   => $tempat_lahir[$key],
-                'tanggal_lahir'  => date('Y-m-d', strtotime($tanggal_lahir[$key])),
+                'nip'            => $nipVal,
+                'nama_guru'      => $namaGuruVal,
+                'jk_kelamin'     => (string) ($row['jenis_kelamin'] ?? ''),
+                'status_guru_id' => (string) ($row['status_guru'] ?? ''),
+                'alamat'         => (string) ($row['alamat'] ?? ''),
+                'no_hp'          => (string) ($row['no_hp'] ?? ''),
+                'tempat_lahir'   => (string) ($row['tempat_lahir'] ?? ''),
+                'tanggal_lahir'  => $tglSql,
                 'photo'          => 'default.png',
                 'qr_code'        => $image_name,
             ]);
+
+            $insertedCount++;
         }
 
-        session()->setFlashdata('message', 'Import Data Excel Berhasil!');
+        session()->setFlashdata('message', 'Import Data Excel Berhasil! (' . $insertedCount . ' guru ditambahkan)');
         return redirect()->to('/guru');
     }
 

@@ -377,87 +377,131 @@ class Siswa extends BaseController
         $kelas_row = $this->db->table('kelas')->where('kelas_id', $kelas_id)->get()->getRow();
         $nama_kelas = $kelas_row ? $kelas_row->nama_kelas : 'Unknown';
 
+        $validRows = [];
+        $seenNisn  = [];
+        $slotPlaced = false;
+
         for ($i = 3; $i <= count($sheet); $i++) {
-            $nisn             = $sheet[$i]['A'];
-            $nama_siswa       = $sheet[$i]['B'];
-            $jenis_kelamin    = $sheet[$i]['C'];
-            $alamat           = $sheet[$i]['D'];
-            $tempat_lahir     = $sheet[$i]['E'];
-            $tanggal_lahir    = $sheet[$i]['F'];
-            $nama_wali_siswa  = $sheet[$i]['G'];
-            $no_hp_wali_siswa = $sheet[$i]['H'];
-            $password         = $sheet[$i]['I'];
-            $agama            = $sheet[$i]['J'];
-            $nik              = $sheet[$i]['K'];
-            $penerima_pip     = $sheet[$i]['L'];
-            $asal_sekolah     = $sheet[$i]['M'];
-            $no_wa_siswa      = $sheet[$i]['N'];
-            $hobi             = $sheet[$i]['O'];
-            $email            = $sheet[$i]['P'];
-            $nama_ayah        = $sheet[$i]['Q'];
-            $pekerjaan_ayah   = $sheet[$i]['R'];
-            $nama_ibu         = $sheet[$i]['S'];
-            $pekerjaan_ibu    = $sheet[$i]['T'];
-            $penerima_kps     = $sheet[$i]['U'];
+            $nisn             = trim((string) ($sheet[$i]['A'] ?? ''));
+            $nama_siswa       = trim((string) ($sheet[$i]['B'] ?? ''));
+            $jenis_kelamin    = trim((string) ($sheet[$i]['C'] ?? ''));
+            $alamat           = trim((string) ($sheet[$i]['D'] ?? ''));
+            $tempat_lahir     = trim((string) ($sheet[$i]['E'] ?? ''));
+            $tanggal_lahir    = trim((string) ($sheet[$i]['F'] ?? ''));
+            $nama_wali_siswa  = trim((string) ($sheet[$i]['G'] ?? ''));
+            $no_hp_wali_siswa = trim((string) ($sheet[$i]['H'] ?? ''));
+            $password         = trim((string) ($sheet[$i]['I'] ?? ''));
+            $agama            = trim((string) ($sheet[$i]['J'] ?? ''));
+            $nik              = trim((string) ($sheet[$i]['K'] ?? ''));
+            $penerima_pip     = trim((string) ($sheet[$i]['L'] ?? ''));
+            $asal_sekolah     = trim((string) ($sheet[$i]['M'] ?? ''));
+            $no_wa_siswa      = trim((string) ($sheet[$i]['N'] ?? ''));
+            $hobi             = trim((string) ($sheet[$i]['O'] ?? ''));
+            $email            = trim((string) ($sheet[$i]['P'] ?? ''));
+            $nama_ayah        = trim((string) ($sheet[$i]['Q'] ?? ''));
+            $pekerjaan_ayah   = trim((string) ($sheet[$i]['R'] ?? ''));
+            $nama_ibu         = trim((string) ($sheet[$i]['S'] ?? ''));
+            $pekerjaan_ibu    = trim((string) ($sheet[$i]['T'] ?? ''));
+            $penerima_kps     = trim((string) ($sheet[$i]['U'] ?? ''));
 
             // Lewati baris kosong
-            if (empty($nisn) && empty($nama_siswa)) continue;
+            if ($nisn === '' && $nama_siswa === '') continue;
 
-            $cekdatadidb = $this->db->table('user')->where('username', $nisn)->get()->getRow();
+            $cekdatadidb = ($nisn !== '')
+                ? $this->db->table('user')->where('username', $nisn)->get()->getRow()
+                : null;
+            $isDuplicateInFile = ($nisn !== '' && isset($seenNisn[$nisn]));
 
-            if ($cekdatadidb) {
-                // Jika data sudah ada (duplikat), baris ditandai warna merah
+            if ($nisn === '' || $cekdatadidb || $isDuplicateInFile) {
+                // Jika data sudah ada atau duplikat di file, baris ditandai warna merah
                 $str .= '<tr class="bg-danger not-allowed-to-insert-excel text-white">
-                            <td>' . $nisn . '</td>
-                            <td>' . $nama_siswa . '</td>
-                            <td>' . $jenis_kelamin . '</td>
-                            <td>' . $nama_kelas . '</td>
-                            <td>' . $alamat . '</td>
-                            <td>' . $tempat_lahir . '</td>
-                            <td>' . $tanggal_lahir . '</td>
-                            <td>' . $nama_wali_siswa . '</td>
-                            <td>' . $no_hp_wali_siswa . '</td>
-                            <td>' . $password . '</td>
-                            <td>' . $agama . '</td>
-                            <td>' . $nik . '</td>
-                            <td>' . $penerima_pip . '</td>
-                            <td>' . $asal_sekolah . '</td>
-                            <td>' . $no_wa_siswa . '</td>
-                            <td>' . $hobi . '</td>
-                            <td>' . $email . '</td>
-                            <td>' . $nama_ayah . '</td>
-                            <td>' . $pekerjaan_ayah . '</td>
-                            <td>' . $nama_ibu . '</td>
-                            <td>' . $pekerjaan_ibu . '</td>
-                            <td>' . $penerima_kps . '</td>
+                            <td>' . esc($nisn) . '</td>
+                            <td>' . esc($nama_siswa) . '</td>
+                            <td>' . esc($jenis_kelamin) . '</td>
+                            <td>' . esc($nama_kelas) . '</td>
+                            <td>' . esc($alamat) . '</td>
+                            <td>' . esc($tempat_lahir) . '</td>
+                            <td>' . esc($tanggal_lahir) . '</td>
+                            <td>' . esc($nama_wali_siswa) . '</td>
+                            <td>' . esc($no_hp_wali_siswa) . '</td>
+                            <td>' . esc($password) . '</td>
+                            <td>' . esc($agama) . '</td>
+                            <td>' . esc($nik) . '</td>
+                            <td>' . esc($penerima_pip) . '</td>
+                            <td>' . esc($asal_sekolah) . '</td>
+                            <td>' . esc($no_wa_siswa) . '</td>
+                            <td>' . esc($hobi) . '</td>
+                            <td>' . esc($email) . '</td>
+                            <td>' . esc($nama_ayah) . '</td>
+                            <td>' . esc($pekerjaan_ayah) . '</td>
+                            <td>' . esc($nama_ibu) . '</td>
+                            <td>' . esc($pekerjaan_ibu) . '</td>
+                            <td>' . esc($penerima_kps) . '</td>
                         </tr>';
             } else {
-                // Jika data aman untuk di-insert
+                $seenNisn[$nisn] = true;
+                $validRows[] = [
+                    'nisn'             => $nisn,
+                    'nama_siswa'       => $nama_siswa,
+                    'jenis_kelamin'    => $jenis_kelamin,
+                    'kelas_id'         => (string) $kelas_id,
+                    'alamat'           => $alamat,
+                    'tempat_lahir'     => $tempat_lahir,
+                    'tanggal_lahir'    => $tanggal_lahir,
+                    'nama_wali_siswa'  => $nama_wali_siswa,
+                    'no_hp_wali_siswa' => $no_hp_wali_siswa,
+                    'password'         => $password,
+                    'agama'            => $agama,
+                    'nik'              => $nik,
+                    'penerima_pip'     => $penerima_pip,
+                    'asal_sekolah'     => $asal_sekolah,
+                    'no_wa_siswa'      => $no_wa_siswa,
+                    'hobi'             => $hobi,
+                    'email'            => $email,
+                    'nama_ayah'        => $nama_ayah,
+                    'pekerjaan_ayah'   => $pekerjaan_ayah,
+                    'nama_ibu'         => $nama_ibu,
+                    'pekerjaan_ibu'    => $pekerjaan_ibu,
+                    'penerima_kps'     => $penerima_kps,
+                ];
+
+                $slot = '';
+                if (!$slotPlaced) {
+                    $slot = '<!--IMPORT_PAYLOAD_SLOT-->';
+                    $slotPlaced = true;
+                }
+
+                // Kirim payload JSON tunggal agar tidak terpotong batas max_input_vars PHP
                 $str .= '<tr>
-                            <td>' . $nisn . '<input type="hidden" value="' . $nisn . '" name="nisn[]"/></td>
-                            <td>' . $nama_siswa . '<input type="hidden" value="' . $nama_siswa . '" name="nama_siswa[]"/></td>
-                            <td>' . $jenis_kelamin . '<input type="hidden" value="' . $jenis_kelamin . '" name="jenis_kelamin[]"/></td>
-                            <td>' . $nama_kelas . '<input type="hidden" value="' . $kelas_id . '" name="kelas[]"/></td>
-                            <td>' . $alamat . '<input type="hidden" value="' . $alamat . '" name="alamat[]"/></td>
-                            <td>' . $tempat_lahir . '<input type="hidden" value="' . $tempat_lahir . '" name="tempat_lahir[]"/></td>
-                            <td>' . $tanggal_lahir . '<input type="hidden" value="' . $tanggal_lahir . '" name="tanggal_lahir[]"/></td>
-                            <td>' . $nama_wali_siswa . '<input type="hidden" value="' . $nama_wali_siswa . '" name="nama_wali_siswa[]"/></td>
-                            <td>' . $no_hp_wali_siswa . '<input type="hidden" value="' . $no_hp_wali_siswa . '" name="no_hp_wali_siswa[]"/></td>
-                            <td>' . $password . '<input type="hidden" value="' . $password . '" name="password[]"/></td>
-                            <td>' . $agama . '<input type="hidden" value="' . $agama . '" name="agama[]"/></td>
-                            <td>' . $nik . '<input type="hidden" value="' . $nik . '" name="nik[]"/></td>
-                            <td>' . $penerima_pip . '<input type="hidden" value="' . $penerima_pip . '" name="penerima_pip[]"/></td>
-                            <td>' . $asal_sekolah . '<input type="hidden" value="' . $asal_sekolah . '" name="asal_sekolah[]"/></td>
-                            <td>' . $no_wa_siswa . '<input type="hidden" value="' . $no_wa_siswa . '" name="no_wa_siswa[]"/></td>
-                            <td>' . $hobi . '<input type="hidden" value="' . $hobi . '" name="hobi[]"/></td>
-                            <td>' . $email . '<input type="hidden" value="' . $email . '" name="email[]"/></td>
-                            <td>' . $nama_ayah . '<input type="hidden" value="' . $nama_ayah . '" name="nama_ayah[]"/></td>
-                            <td>' . $pekerjaan_ayah . '<input type="hidden" value="' . $pekerjaan_ayah . '" name="pekerjaan_ayah[]"/></td>
-                            <td>' . $nama_ibu . '<input type="hidden" value="' . $nama_ibu . '" name="nama_ibu[]"/></td>
-                            <td>' . $pekerjaan_ibu . '<input type="hidden" value="' . $pekerjaan_ibu . '" name="pekerjaan_ibu[]"/></td>
-                            <td>' . $penerima_kps . '<input type="hidden" value="' . $penerima_kps . '" name="penerima_kps[]"/></td>
+                            <td>' . $slot . esc($nisn) . '</td>
+                            <td>' . esc($nama_siswa) . '</td>
+                            <td>' . esc($jenis_kelamin) . '</td>
+                            <td>' . esc($nama_kelas) . '</td>
+                            <td>' . esc($alamat) . '</td>
+                            <td>' . esc($tempat_lahir) . '</td>
+                            <td>' . esc($tanggal_lahir) . '</td>
+                            <td>' . esc($nama_wali_siswa) . '</td>
+                            <td>' . esc($no_hp_wali_siswa) . '</td>
+                            <td>' . esc($password) . '</td>
+                            <td>' . esc($agama) . '</td>
+                            <td>' . esc($nik) . '</td>
+                            <td>' . esc($penerima_pip) . '</td>
+                            <td>' . esc($asal_sekolah) . '</td>
+                            <td>' . esc($no_wa_siswa) . '</td>
+                            <td>' . esc($hobi) . '</td>
+                            <td>' . esc($email) . '</td>
+                            <td>' . esc($nama_ayah) . '</td>
+                            <td>' . esc($pekerjaan_ayah) . '</td>
+                            <td>' . esc($nama_ibu) . '</td>
+                            <td>' . esc($pekerjaan_ibu) . '</td>
+                            <td>' . esc($penerima_kps) . '</td>
                         </tr>';
             }
+        }
+
+        if ($slotPlaced) {
+            $payloadInput = '<input type="hidden" name="import_payload" value="' . htmlspecialchars((string) json_encode($validRows, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"/>';
+            $str = str_replace('<!--IMPORT_PAYLOAD_SLOT-->', $payloadInput, $str);
         }
 
         // Hapus file sementara
@@ -476,77 +520,141 @@ class Siswa extends BaseController
     public function insert_all_from_excel()
     {
         $this->checkAuth();
+        @set_time_limit(0);
 
-        $nisn             = $this->request->getPost('nisn');
-        $nama_siswa       = $this->request->getPost('nama_siswa');
-        $jenis_kelamin    = $this->request->getPost('jenis_kelamin');
-        $kelas_id         = $this->request->getPost('kelas');
-        $alamat           = $this->request->getPost('alamat');
-        $tempat_lahir     = $this->request->getPost('tempat_lahir');
-        $tanggal_lahir    = $this->request->getPost('tanggal_lahir');
-        $nama_wali_siswa  = $this->request->getPost('nama_wali_siswa');
-        $no_hp_wali_siswa = $this->request->getPost('no_hp_wali_siswa');
-        $password         = $this->request->getPost('password');
+        $is_notified = $this->request->getPost('is_notified');
+        $rawPayload  = (string) ($this->request->getPost('import_payload') ?? '');
+        $rows        = [];
 
-        $agama            = $this->request->getPost('agama');
-        $nik              = $this->request->getPost('nik');
-        $penerima_pip     = $this->request->getPost('penerima_pip');
-        $asal_sekolah     = $this->request->getPost('asal_sekolah');
-        $no_wa_siswa      = $this->request->getPost('no_wa_siswa');
-        $hobi             = $this->request->getPost('hobi');
-        $email            = $this->request->getPost('email');
-        $nama_ayah        = $this->request->getPost('nama_ayah');
-        $pekerjaan_ayah   = $this->request->getPost('pekerjaan_ayah');
-        $nama_ibu         = $this->request->getPost('nama_ibu');
-        $pekerjaan_ibu    = $this->request->getPost('pekerjaan_ibu');
-        $penerima_kps     = $this->request->getPost('penerima_kps');
+        if ($rawPayload !== '') {
+            $decoded = json_decode($rawPayload, true);
+            if (is_array($decoded)) {
+                $rows = $decoded;
+            }
+        }
 
-        $is_notified      = $this->request->getPost('is_notified');
+        // Fallback kompatibel bila masih menerima input array POST lama
+        if (empty($rows)) {
+            $nisn = $this->request->getPost('nisn');
+            if (is_array($nisn)) {
+                $nama_siswa       = (array) ($this->request->getPost('nama_siswa') ?? []);
+                $jenis_kelamin    = (array) ($this->request->getPost('jenis_kelamin') ?? []);
+                $kelas_id         = (array) ($this->request->getPost('kelas') ?? []);
+                $alamat           = (array) ($this->request->getPost('alamat') ?? []);
+                $tempat_lahir     = (array) ($this->request->getPost('tempat_lahir') ?? []);
+                $tanggal_lahir    = (array) ($this->request->getPost('tanggal_lahir') ?? []);
+                $nama_wali_siswa  = (array) ($this->request->getPost('nama_wali_siswa') ?? []);
+                $no_hp_wali_siswa = (array) ($this->request->getPost('no_hp_wali_siswa') ?? []);
+                $password         = (array) ($this->request->getPost('password') ?? []);
+                $agama            = (array) ($this->request->getPost('agama') ?? []);
+                $nik              = (array) ($this->request->getPost('nik') ?? []);
+                $penerima_pip     = (array) ($this->request->getPost('penerima_pip') ?? []);
+                $asal_sekolah     = (array) ($this->request->getPost('asal_sekolah') ?? []);
+                $no_wa_siswa      = (array) ($this->request->getPost('no_wa_siswa') ?? []);
+                $hobi             = (array) ($this->request->getPost('hobi') ?? []);
+                $email            = (array) ($this->request->getPost('email') ?? []);
+                $nama_ayah        = (array) ($this->request->getPost('nama_ayah') ?? []);
+                $pekerjaan_ayah   = (array) ($this->request->getPost('pekerjaan_ayah') ?? []);
+                $nama_ibu         = (array) ($this->request->getPost('nama_ibu') ?? []);
+                $pekerjaan_ibu    = (array) ($this->request->getPost('pekerjaan_ibu') ?? []);
+                $penerima_kps     = (array) ($this->request->getPost('penerima_kps') ?? []);
 
-        if (!$nisn) {
+                foreach ($nisn as $key => $val) {
+                    $rows[] = [
+                        'nisn'             => (string) ($val ?? ''),
+                        'nama_siswa'       => (string) ($nama_siswa[$key] ?? ''),
+                        'jenis_kelamin'    => (string) ($jenis_kelamin[$key] ?? ''),
+                        'kelas_id'         => (string) ($kelas_id[$key] ?? ''),
+                        'alamat'           => (string) ($alamat[$key] ?? ''),
+                        'tempat_lahir'     => (string) ($tempat_lahir[$key] ?? ''),
+                        'tanggal_lahir'    => (string) ($tanggal_lahir[$key] ?? ''),
+                        'nama_wali_siswa'  => (string) ($nama_wali_siswa[$key] ?? ''),
+                        'no_hp_wali_siswa' => (string) ($no_hp_wali_siswa[$key] ?? ''),
+                        'password'         => (string) ($password[$key] ?? ''),
+                        'agama'            => (string) ($agama[$key] ?? ''),
+                        'nik'              => (string) ($nik[$key] ?? ''),
+                        'penerima_pip'     => (string) ($penerima_pip[$key] ?? ''),
+                        'asal_sekolah'     => (string) ($asal_sekolah[$key] ?? ''),
+                        'no_wa_siswa'      => (string) ($no_wa_siswa[$key] ?? ''),
+                        'hobi'             => (string) ($hobi[$key] ?? ''),
+                        'email'            => (string) ($email[$key] ?? ''),
+                        'nama_ayah'        => (string) ($nama_ayah[$key] ?? ''),
+                        'pekerjaan_ayah'   => (string) ($pekerjaan_ayah[$key] ?? ''),
+                        'nama_ibu'         => (string) ($nama_ibu[$key] ?? ''),
+                        'pekerjaan_ibu'    => (string) ($pekerjaan_ibu[$key] ?? ''),
+                        'penerima_kps'     => (string) ($penerima_kps[$key] ?? ''),
+                    ];
+                }
+            }
+        }
+
+        if (empty($rows)) {
             session()->setFlashdata('error', 'Tidak ada data valid yang diimpor.');
             return redirect()->to('/siswa');
         }
 
-        foreach ($nisn as $key => $value) {
+        $qrPath = FCPATH . 'assets/img/qr/siswa/';
+        if (!is_dir($qrPath)) {
+            mkdir($qrPath, 0755, true);
+        }
+        $qrContext = stream_context_create(['http' => ['timeout' => 5]]);
+        $insertedCount = 0;
+
+        foreach ($rows as $row) {
+            $nisnVal = trim((string) ($row['nisn'] ?? ''));
+            if ($nisnVal === '') {
+                continue;
+            }
+
+            if ($this->db->table('user')->where('username', $nisnVal)->countAllResults() > 0) {
+                continue;
+            }
+
+            $namaSiswaVal = (string) ($row['nama_siswa'] ?? '');
+            $passVal      = (string) ($row['password'] ?? $nisnVal);
+            $kelasVal     = (string) ($row['kelas_id'] ?? '');
+            $tglLahirRaw  = trim((string) ($row['tanggal_lahir'] ?? ''));
+            $tsLahir      = $tglLahirRaw !== '' ? strtotime($tglLahirRaw) : false;
+            $tglLahirSql  = $tsLahir !== false ? date('Y-m-d', $tsLahir) : '1970-01-01';
+
             // Insert User Login
             $this->db->table('user')->insert([
-                'password' => sha1($password[$key]),
-                'username' => $value,
+                'password' => sha1($passVal),
+                'username' => $nisnVal,
                 'level_id' => 4
             ]);
 
             // Generate QR Code via API
-            $image_name = $value . '_' . str_replace(' ', '_', $nama_siswa[$key]) . '.png';
-            $qrData = file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($value));
-
-            $qrPath = FCPATH . 'assets/img/qr/siswa/';
-            if (!is_dir($qrPath)) mkdir($qrPath, 0777, true);
-            file_put_contents($qrPath . $image_name, $qrData);
+            $safeNama   = preg_replace('/[^A-Za-z0-9_\-]/', '_', $namaSiswaVal);
+            $image_name = $nisnVal . '_' . $safeNama . '.png';
+            $qrData     = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nisnVal), false, $qrContext);
+            if ($qrData !== false) {
+                file_put_contents($qrPath . $image_name, $qrData);
+            }
 
             // Insert Data Siswa
             $this->db->table('siswa')->insert([
-                'nisn'             => $value,
-                'nama_siswa'       => $nama_siswa[$key],
-                'jk_kelamin'       => $jenis_kelamin[$key],
-                'kelas_id'         => $kelas_id[$key],
-                'alamat'           => $alamat[$key],
-                'tempat_lahir'     => $tempat_lahir[$key],
-                'tanggal_lahir'    => date('Y-m-d', strtotime($tanggal_lahir[$key])),
-                'nama_wali_siswa'  => $nama_wali_siswa[$key],
-                'no_hp_wali_siswa' => $no_hp_wali_siswa[$key],
-                'agama'            => $agama[$key],
-                'nik'              => $nik[$key],
-                'penerima_pip'     => $penerima_pip[$key],
-                'asal_sekolah'     => $asal_sekolah[$key],
-                'no_wa_siswa'      => $no_wa_siswa[$key],
-                'hobi'             => $hobi[$key],
-                'email'            => $email[$key],
-                'nama_ayah'        => $nama_ayah[$key],
-                'pekerjaan_ayah'   => $pekerjaan_ayah[$key],
-                'nama_ibu'         => $nama_ibu[$key],
-                'pekerjaan_ibu'    => $pekerjaan_ibu[$key],
-                'penerima_kps'     => $penerima_kps[$key],
+                'nisn'             => $nisnVal,
+                'nama_siswa'       => $namaSiswaVal,
+                'jk_kelamin'       => (string) ($row['jenis_kelamin'] ?? ''),
+                'kelas_id'         => $kelasVal,
+                'alamat'           => (string) ($row['alamat'] ?? ''),
+                'tempat_lahir'     => (string) ($row['tempat_lahir'] ?? ''),
+                'tanggal_lahir'    => $tglLahirSql,
+                'nama_wali_siswa'  => (string) ($row['nama_wali_siswa'] ?? ''),
+                'no_hp_wali_siswa' => (string) ($row['no_hp_wali_siswa'] ?? ''),
+                'agama'            => (string) ($row['agama'] ?? ''),
+                'nik'              => (string) ($row['nik'] ?? ''),
+                'penerima_pip'     => (string) ($row['penerima_pip'] ?? ''),
+                'asal_sekolah'     => (string) ($row['asal_sekolah'] ?? ''),
+                'no_wa_siswa'      => (string) ($row['no_wa_siswa'] ?? ''),
+                'hobi'             => (string) ($row['hobi'] ?? ''),
+                'email'            => (string) ($row['email'] ?? ''),
+                'nama_ayah'        => (string) ($row['nama_ayah'] ?? ''),
+                'pekerjaan_ayah'   => (string) ($row['pekerjaan_ayah'] ?? ''),
+                'nama_ibu'         => (string) ($row['nama_ibu'] ?? ''),
+                'pekerjaan_ibu'    => (string) ($row['pekerjaan_ibu'] ?? ''),
+                'penerima_kps'     => (string) ($row['penerima_kps'] ?? ''),
                 'photo'            => 'default.png',
                 'qr_code'          => $image_name,
             ]);
@@ -554,16 +662,18 @@ class Siswa extends BaseController
             // Insert Notifikasi Jika Dipilih
             if ($is_notified == 'true' || $is_notified == '1') {
                 $this->db->table('notif_siswa')->insert([
-                    'nama_siswa'  => $nama_siswa[$key],
-                    'kelas'       => $kelas_id[$key],
+                    'nama_siswa'  => $namaSiswaVal,
+                    'kelas'       => $kelasVal,
                     'deksripsi'   => 'ditambahkan',
                     'status_baca' => 'Belum Terbaca',
                     'tanggal'     => date('Y-m-d H:i:s'),
                 ]);
             }
+
+            $insertedCount++;
         }
 
-        session()->setFlashdata('message', 'Import Data Excel Berhasil!');
+        session()->setFlashdata('message', 'Import Data Excel Berhasil! (' . $insertedCount . ' siswa ditambahkan)');
         return redirect()->to('/siswa');
     }
 
