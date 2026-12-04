@@ -257,6 +257,7 @@ $routes->get('rekap_absen_kelas', 'Rekap_absen_kelas::index');
 $routes->get('absen/guru', 'Absen::guru');
 $routes->get('absen/pegawai', 'Absen::pegawai');
 $routes->get('absen/siswa', 'Absen::siswa');
+$routes->post('absen/datatables/(:num)', 'Absen::datatables/$1');
 
 $routes->get('absen/create/(:segment)', 'Absen::create/$1');
 $routes->post('absen/create_action/(:segment)', 'Absen::create_action/$1');

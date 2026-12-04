@@ -56,7 +56,12 @@
 						foreach ($absen_data as $absen) : ?>
 							<tr>
 								<td class="text-center"><?= $no++ ?></td>
-								<td class="fw-bold"><?= $absen->nama_lengkap ?? 'Unknown' ?></td>
+								<td class="fw-bold">
+									<?= esc($absen->nama_lengkap ?? 'Unknown') ?>
+									<?php if ((int) $level_id === 4 && !empty($absen->nama_kelas)) : ?>
+										<br><small class="text-muted fw-normal"><?= esc($absen->nama_kelas) ?></small>
+									<?php endif; ?>
+								</td>
 								<td class="text-center"><?= date('d-M-Y', strtotime($absen->tanggal)) ?></td>
 								<td class="text-center"><?= $absen->keterangan ?></td>
 
@@ -162,13 +167,123 @@
 			});
 		});
 
-		// Inisiasi DataTables pada ID baru agar terhindar dari bentrok script bawaan template
+		// Inisiasi DataTables Server-Side dengan SSR 10 data pertama + background prefetch halaman selanjutnya
 		if (typeof $.fn.DataTable === 'function') {
-			$('#tabel-data-absen').DataTable({
-				deferRender: true,
+			var absenAjaxUrl = "<?= base_url('absen/datatables/' . (int) $level_id) ?>";
+			var totalRecords = <?= (int) ($total_records ?? count($absen_data)) ?>;
+			var prefetchedPages = {};
+			var pendingPrefetches = {};
+
+			function buildPageKey(start, length, searchVal, orderCol, orderDir) {
+				return [start, length, searchVal || '', orderCol, orderDir].join('|');
+			}
+
+			function prefetchNextPage(start, length, searchVal, orderCol, orderDir, totalFiltered) {
+				var nextStart = start + length;
+				if (nextStart >= totalFiltered) return;
+
+				var key = buildPageKey(nextStart, length, searchVal, orderCol, orderDir);
+				if (prefetchedPages[key] || pendingPrefetches[key]) return;
+
+				pendingPrefetches[key] = true;
+				$.ajax({
+					url: absenAjaxUrl,
+					type: 'POST',
+					dataType: 'json',
+					data: {
+						draw: 0,
+						start: nextStart,
+						length: length,
+						'search[value]': searchVal || '',
+						'order[0][column]': orderCol,
+						'order[0][dir]': orderDir
+					},
+					success: function(res) {
+						if (res && Array.isArray(res.data)) {
+							prefetchedPages[key] = res;
+						}
+					},
+					complete: function() {
+						delete pendingPrefetches[key];
+					}
+				});
+			}
+
+			var tableAbsen = $('#tabel-data-absen').DataTable({
+				processing: true,
+				serverSide: true,
+				deferLoading: totalRecords,
+				pageLength: 10,
+				lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+				searchDelay: 350,
 				responsive: true,
+				ordering: true,
+				order: [],
+				columnDefs: [
+					{ targets: [0, 7], orderable: false },
+					{ targets: [0, 2, 3, 4, 5, 6, 7], className: 'text-center' },
+					{ targets: [1], className: 'fw-bold' }
+				],
 				language: {
-					url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json"
+					processing: 'Memuat data absensi...',
+					search: 'Cari:',
+					lengthMenu: 'Tampilkan _MENU_ data',
+					info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+					infoEmpty: 'Menampilkan 0 sampai 0 dari 0 data',
+					infoFiltered: '(disaring dari _MAX_ total data)',
+					zeroRecords: 'Tidak ada data absensi yang cocok',
+					emptyTable: 'Belum ada data absensi',
+					paginate: {
+						first: 'Awal',
+						previous: 'Sebelumnya',
+						next: 'Berikutnya',
+						last: 'Akhir'
+					}
+				},
+				ajax: function(dtParams, callback) {
+					var searchVal = (dtParams.search && dtParams.search.value) ? dtParams.search.value : '';
+					var orderCol  = (dtParams.order && dtParams.order[0]) ? dtParams.order[0].column : '';
+					var orderDir  = (dtParams.order && dtParams.order[0]) ? dtParams.order[0].dir : '';
+					var key = buildPageKey(dtParams.start, dtParams.length, searchVal, orderCol, orderDir);
+
+					if (prefetchedPages[key]) {
+						var cached = prefetchedPages[key];
+						cached.draw = dtParams.draw;
+						callback(cached);
+						setTimeout(function() {
+							prefetchNextPage(dtParams.start, dtParams.length, searchVal, orderCol, orderDir, cached.recordsFiltered);
+						}, 80);
+						return;
+					}
+
+					$.ajax({
+						url: absenAjaxUrl,
+						type: 'POST',
+						dataType: 'json',
+						data: dtParams,
+						success: function(res) {
+							if (res && Array.isArray(res.data)) {
+								prefetchedPages[key] = res;
+								callback(res);
+								setTimeout(function() {
+									prefetchNextPage(dtParams.start, dtParams.length, searchVal, orderCol, orderDir, res.recordsFiltered);
+								}, 80);
+							} else {
+								callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+							}
+						},
+						error: function() {
+							callback({ draw: dtParams.draw, recordsTotal: totalRecords, recordsFiltered: totalRecords, data: [] });
+						}
+					});
+				},
+				initComplete: function() {
+					// Setelah 10 data pertama tampil instan, langsung prefetch halaman ke-2 di latar belakang
+					if (totalRecords > 10) {
+						setTimeout(function() {
+							prefetchNextPage(0, 10, '', '', '', totalRecords);
+						}, 150);
+					}
 				}
 			});
 		}
