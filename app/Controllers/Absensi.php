@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Turnstile;
+
 class Absensi extends BaseController
 {
     protected $db;
@@ -92,26 +94,84 @@ class Absensi extends BaseController
 
     public function un_lock()
     {
-        $password = $this->request->getPost('un_lock');
+        $wantsJson = $this->request->isAJAX()
+            || stripos($this->request->getHeaderLine('Accept'), 'application/json') !== false;
 
-        if ($password) {
-            // Bypass khusus di mode development
-            if (getenv('CI_ENVIRONMENT') === 'development') {
-                session()->set(['un_lock' => 'Aktif']);
-                return redirect()->to('/absensi');
+        $tsResult = Turnstile::verify(
+            Turnstile::extractTokenFromRequest($this->request),
+            $this->request->getIPAddress()
+        );
+        if (!$tsResult['success']) {
+            if ($wantsJson) {
+                return $this->response->setStatusCode($tsResult['status'])->setJSON([
+                    'success'         => false,
+                    'message'         => $tsResult['message'],
+                    'error_codes'     => $tsResult['error_codes'],
+                    'reset_turnstile' => true,
+                    'csrf_hash'       => csrf_hash(),
+                ]);
             }
 
-            // Memeriksa password lock screen secara langsung ke tabel halaman_absensi
-            $row = $this->db->table('halaman_absensi')->where('halaman_absensi_id', 1)->where('password_lock_screen', sha1($password))->get()->getRow();
-
-            if ($row) {
-                session()->set(['un_lock' => $row->is_aktif]);
-                return redirect()->to('/absensi');
-            } else {
-                session()->setFlashdata('error', 'Password Salah');
-                return redirect()->to('/absensi');
-            }
+            session()->setFlashdata('error', $tsResult['message']);
+            return $this->response->setStatusCode($tsResult['status'])->setBody(
+                view('lock_screen', [
+                    'sett_apps' => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
+                ])
+            );
         }
+
+        $password = (string) ($this->request->getPost('un_lock') ?? '');
+
+        if ($password === '') {
+            if ($wantsJson) {
+                return $this->response->setStatusCode(400)->setJSON([
+                    'success'         => false,
+                    'message'         => 'Silakan masukkan Password Lock Screen.',
+                    'reset_turnstile' => true,
+                    'csrf_hash'       => csrf_hash(),
+                ]);
+            }
+            session()->setFlashdata('error', 'Silakan masukkan Password Lock Screen.');
+            return redirect()->to('/absensi');
+        }
+
+        // Bypass khusus di mode development
+        if (getenv('CI_ENVIRONMENT') === 'development') {
+            session()->set(['un_lock' => 'Aktif']);
+            if ($wantsJson) {
+                return $this->response->setStatusCode(200)->setJSON([
+                    'success'  => true,
+                    'redirect' => base_url('/absensi'),
+                ]);
+            }
+            return redirect()->to('/absensi');
+        }
+
+        // Memeriksa password lock screen secara langsung ke tabel halaman_absensi
+        $row = $this->db->table('halaman_absensi')->where('halaman_absensi_id', 1)->where('password_lock_screen', sha1($password))->get()->getRow();
+
+        if ($row) {
+            session()->set(['un_lock' => $row->is_aktif]);
+            if ($wantsJson) {
+                return $this->response->setStatusCode(200)->setJSON([
+                    'success'  => true,
+                    'redirect' => base_url('/absensi'),
+                ]);
+            }
+            return redirect()->to('/absensi');
+        }
+
+        if ($wantsJson) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'success'         => false,
+                'message'         => 'Password Salah',
+                'reset_turnstile' => true,
+                'csrf_hash'       => csrf_hash(),
+            ]);
+        }
+
+        session()->setFlashdata('error', 'Password Salah');
+        return redirect()->to('/absensi');
     }
 
     public function show_latest_absen()

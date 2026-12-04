@@ -162,6 +162,7 @@
                             <input type="text" required class="form-control fs-13px h-45px border-0" placeholder="Username atau Email" id="identity" autocomplete="off" name="identity" autofocus />
                             <label for="identity" class="d-flex align-items-center text-gray-300 fs-13px">Username atau Email</label>
                         </div>
+                        <?= view('partials/turnstile_widget', ['sett_apps' => $sett_apps ?? null]) ?>
                         <div class="mb-20px">
                             <button type="submit" class="btn btn-warning d-block w-100 h-45px btn-lg fw-bold" style="background-color: #ffd500; border-color: #ffd500; color: #0b285a;">
                                 <i class="fa fa-paper-plane me-1"></i> KIRIM LINK RESET

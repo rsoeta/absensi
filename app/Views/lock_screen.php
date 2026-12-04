@@ -36,10 +36,14 @@
                     Silahkan masukan password untuk membuka halaman absensi.
                     <br><br>
                     <form action="<?= base_url('absensi/un_lock') ?>" method="POST">
+                        <?= csrf_field() ?>
                         <div class="input-group input-group-lg mx-auto mb-2">
                             <span class="input-group-text border-0"><i class="fas fa-lock-open"></i></span>
                             <input type="password" name="un_lock" class="form-control fs-13px border-0 shadow-none" placeholder="Password Lock Screen" required />
                             <button type="submit" class="btn fs-13px btn-primary">Submit</button>
+                        </div>
+                        <div class="mx-auto mt-3 text-start" style="max-width: 360px;">
+                            <?= view('partials/turnstile_widget', ['sett_apps' => $sett_apps ?? null, 'turnstileTheme' => 'dark']) ?>
                         </div>
                     </form>
                 </div>

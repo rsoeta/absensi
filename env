@@ -67,3 +67,17 @@
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+
+#--------------------------------------------------------------------
+# CLOUDFLARE TURNSTILE (ANTI-BOT)
+#--------------------------------------------------------------------
+# Dapatkan Site Key & Secret Key asli di Cloudflare Dashboard -> Turnstile.
+# Jika belum diisi, sistem memakai Cloudflare dummy testing keys (Always Passes).
+# Daftar testing keys resmi Cloudflare:
+#   - Always Passes (visible) : Site Key 1x00000000000000000000AA | Secret Key 1x0000000000000000000000000000000AA
+#   - Always Blocks (visible) : Site Key 2x00000000000000000000AB | Secret Key 2x0000000000000000000000000000000AA
+#   - Forces Interactive      : Site Key 3x00000000000000000000FF
+#
+# TURNSTILE_SITE_KEY = '1x00000000000000000000AA'
+# TURNSTILE_SECRET_KEY = '1x0000000000000000000000000000000AA'
+

@@ -2,9 +2,68 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Turnstile;
+
 class Auth extends BaseController
 {
     protected $db;
+
+    private function wantsJson(): bool
+    {
+        return $this->request->isAJAX()
+            || stripos($this->request->getHeaderLine('Accept'), 'application/json') !== false;
+    }
+
+    private function turnstileFailResponse(array $tsResult, string $fallbackView, array $viewData)
+    {
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode($tsResult['status'])->setJSON([
+                'success'         => false,
+                'message'         => $tsResult['message'],
+                'error_codes'     => $tsResult['error_codes'],
+                'reset_turnstile' => true,
+                'csrf_hash'       => csrf_hash(),
+            ]);
+        }
+
+        session()->setFlashdata('error', $tsResult['message']);
+        session()->setFlashdata('gagal', $tsResult['message']);
+
+        return $this->response
+            ->setStatusCode($tsResult['status'])
+            ->setBody(view($fallbackView, $viewData));
+    }
+
+    private function formErrorResponse(int $status, string $message, string $redirectUrl, bool $setGagal = false)
+    {
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode($status)->setJSON([
+                'success'         => false,
+                'message'         => $message,
+                'reset_turnstile' => true,
+                'csrf_hash'       => csrf_hash(),
+            ]);
+        }
+
+        if ($setGagal) {
+            session()->setFlashdata('gagal', $message);
+        }
+        session()->setFlashdata('error', $message);
+
+        return redirect()->to($redirectUrl);
+    }
+
+    private function formSuccessRedirect(string $redirectUrl)
+    {
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode(200)->setJSON([
+                'success'  => true,
+                'redirect' => base_url($redirectUrl),
+            ]);
+        }
+
+        return redirect()->to($redirectUrl);
+    }
 
     public function __construct()
     {
@@ -45,13 +104,21 @@ class Auth extends BaseController
 
     public function process()
     {
+        $tsResult = Turnstile::verify(
+            Turnstile::extractTokenFromRequest($this->request),
+            $this->request->getIPAddress()
+        );
+        if (!$tsResult['success']) {
+            return $this->turnstileFailResponse($tsResult, 'login', [
+                'sett_apps' => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
+            ]);
+        }
+
         $identity = trim($this->request->getPost('username') ?? '');
         $password = (string)($this->request->getPost('password') ?? '');
 
         if (empty($identity) || empty($password)) {
-            session()->setFlashdata('gagal', 'Silakan masukkan Username/Email dan Password.');
-            session()->setFlashdata('error', 'Silakan masukkan Username/Email dan Password.');
-            return redirect()->to('/auth');
+            return $this->formErrorResponse(400, 'Silakan masukkan Username/Email dan Password.', '/auth', true);
         }
 
         // 1. Cari user di tabel `user` berdasarkan username, email, atau nama_lengkap
@@ -97,16 +164,22 @@ class Auth extends BaseController
 
         // Jika akun tidak ditemukan
         if (!$user) {
-            session()->setFlashdata('gagal', 'Akun "' . esc($identity) . '" tidak ditemukan. Pastikan Username atau Email benar.');
-            session()->setFlashdata('error', 'Akun "' . esc($identity) . '" tidak ditemukan. Pastikan Username atau Email benar.');
-            return redirect()->to('/auth');
+            return $this->formErrorResponse(
+                401,
+                'Akun "' . esc($identity) . '" tidak ditemukan. Pastikan Username atau Email benar.',
+                '/auth',
+                true
+            );
         }
 
         // Periksa apakah akun aktif
         if (isset($user->is_aktif) && $user->is_aktif === 'Tidak') {
-            session()->setFlashdata('gagal', 'Akun Anda sedang dinonaktifkan. Silakan hubungi Administrator.');
-            session()->setFlashdata('error', 'Akun Anda sedang dinonaktifkan. Silakan hubungi Administrator.');
-            return redirect()->to('/auth');
+            return $this->formErrorResponse(
+                403,
+                'Akun Anda sedang dinonaktifkan. Silakan hubungi Administrator.',
+                '/auth',
+                true
+            );
         }
 
         // Cek kecocokan password (mendukung password biasa atau yang sudah di-trim)
@@ -114,9 +187,12 @@ class Auth extends BaseController
         $inputHashTrim = sha1(trim($password));
 
         if ($user->password !== $inputHash && $user->password !== $inputHashTrim) {
-            session()->setFlashdata('gagal', 'Password salah! Periksa kembali huruf besar/kecil password Anda.');
-            session()->setFlashdata('error', 'Password salah! Periksa kembali huruf besar/kecil password Anda.');
-            return redirect()->to('/auth');
+            return $this->formErrorResponse(
+                401,
+                'Password salah! Periksa kembali huruf besar/kecil password Anda.',
+                '/auth',
+                true
+            );
         }
 
         // Login Berhasil -> Set Session
@@ -132,9 +208,9 @@ class Auth extends BaseController
         session()->set($sessionData);
 
         if ($user->level_id == 1) {
-            return redirect()->to('/dashboard');
+            return $this->formSuccessRedirect('/dashboard');
         } else {
-            return redirect()->to('/dashboard_user');
+            return $this->formSuccessRedirect('/dashboard_user');
         }
     }
 
@@ -205,11 +281,20 @@ class Auth extends BaseController
      */
     public function forgot_password_process()
     {
+        $tsResult = Turnstile::verify(
+            Turnstile::extractTokenFromRequest($this->request),
+            $this->request->getIPAddress()
+        );
+        if (!$tsResult['success']) {
+            return $this->turnstileFailResponse($tsResult, 'forgot_password', [
+                'sett_apps' => $this->db->table('app_setting')->where('id', 1)->get()->getRow(),
+            ]);
+        }
+
         $identity = trim($this->request->getPost('identity') ?? '');
 
         if (empty($identity)) {
-            session()->setFlashdata('error', 'Silakan masukkan Username atau Email Anda.');
-            return redirect()->to('/auth/forgot_password');
+            return $this->formErrorResponse(400, 'Silakan masukkan Username atau Email Anda.', '/auth/forgot_password');
         }
 
         // 1. Cari user di tabel `user`
@@ -259,8 +344,7 @@ class Auth extends BaseController
 
         // Jika tidak ditemukan akun sama sekali
         if (!$user) {
-            session()->setFlashdata('error', 'Akun dengan Username atau Email tersebut tidak terdaftar dalam sistem.');
-            return redirect()->to('/auth/forgot_password');
+            return $this->formErrorResponse(404, 'Akun dengan Username atau Email tersebut tidak terdaftar dalam sistem.', '/auth/forgot_password');
         }
 
         // Lengkapi profil jika user dicari dari tabel user langsung
@@ -464,7 +548,7 @@ class Auth extends BaseController
         if (!empty($channels)) {
             $msg = "Link reset password telah dikirim ke " . implode(' & ', $channels) . ". Silakan periksa pesan Anda untuk membuat password baru.";
             session()->setFlashdata('message', $msg);
-            return redirect()->to('/auth/forgot_password');
+            return $this->formSuccessRedirect('/auth/forgot_password');
         } else {
             if ($isLocalhost) {
                 // Di server lokal tanpa SMTP disetel, beri penjelasan ramah dan tombol langsung
@@ -484,7 +568,7 @@ class Auth extends BaseController
                 }
                 session()->setFlashdata('error', $err);
             }
-            return redirect()->to('/auth/forgot_password');
+            return $this->formSuccessRedirect('/auth/forgot_password');
         }
     }
 
@@ -547,24 +631,51 @@ class Auth extends BaseController
         $password   = trim((string)$this->request->getPost('password') ?? '');
         $konfirmasi = trim((string)$this->request->getPost('konfirmasi_password') ?? '');
 
-        if (empty($username) || empty($token)) {
-            session()->setFlashdata('error', 'Permintaan tidak valid.');
-            return redirect()->to('/auth/forgot_password');
+        $tsResult = Turnstile::verify(
+            Turnstile::extractTokenFromRequest($this->request),
+            $this->request->getIPAddress()
+        );
+        if (!$tsResult['success']) {
+            $settApps = $this->db->table('app_setting')->where('id', 1)->get()->getRow();
+            $fallbackView = 'forgot_password';
+            $viewData     = ['sett_apps' => $settApps];
+
+            if ($username !== '' && $token !== '') {
+                $existingToken = $this->db->table('user_token')
+                    ->where('username', $username)
+                    ->where('token', $token)
+                    ->get()
+                    ->getRow();
+                if ($existingToken && (time() - (int) $existingToken->date_created) <= 86400) {
+                    $fallbackView = 'reset_password';
+                    $viewData = [
+                        'username'  => $username,
+                        'token'     => $token,
+                        'user'      => $this->db->table('user')->where('username', $username)->get()->getRow(),
+                        'sett_apps' => $settApps,
+                    ];
+                }
+            }
+
+            return $this->turnstileFailResponse($tsResult, $fallbackView, $viewData);
         }
 
+        if (empty($username) || empty($token)) {
+            return $this->formErrorResponse(400, 'Permintaan tidak valid.', '/auth/forgot_password');
+        }
+
+        $resetUrl = '/auth/reset_password?username=' . urlencode($username) . '&token=' . urlencode($token);
+
         if (empty($password)) {
-            session()->setFlashdata('error', 'Password baru tidak boleh kosong.');
-            return redirect()->to('/auth/reset_password?username=' . urlencode($username) . '&token=' . urlencode($token));
+            return $this->formErrorResponse(400, 'Password baru tidak boleh kosong.', $resetUrl);
         }
 
         if (strlen($password) < 4) {
-            session()->setFlashdata('error', 'Password baru minimal harus 4 karakter.');
-            return redirect()->to('/auth/reset_password?username=' . urlencode($username) . '&token=' . urlencode($token));
+            return $this->formErrorResponse(400, 'Password baru minimal harus 4 karakter.', $resetUrl);
         }
 
         if ($password !== $konfirmasi) {
-            session()->setFlashdata('error', 'Konfirmasi password baru tidak cocok. Silakan ulangi.');
-            return redirect()->to('/auth/reset_password?username=' . urlencode($username) . '&token=' . urlencode($token));
+            return $this->formErrorResponse(400, 'Konfirmasi password baru tidak cocok. Silakan ulangi.', $resetUrl);
         }
 
         // Verifikasi token ulang di database
@@ -575,14 +686,12 @@ class Auth extends BaseController
             ->getRow();
 
         if (!$userToken) {
-            session()->setFlashdata('error', 'Token reset sudah tidak valid.');
-            return redirect()->to('/auth/forgot_password');
+            return $this->formErrorResponse(400, 'Token reset sudah tidak valid.', '/auth/forgot_password');
         }
 
         if ((time() - (int)$userToken->date_created) > 86400) {
             $this->db->table('user_token')->where('id', $userToken->id)->delete();
-            session()->setFlashdata('error', 'Token reset telah kadaluarsa.');
-            return redirect()->to('/auth/forgot_password');
+            return $this->formErrorResponse(400, 'Token reset telah kadaluarsa.', '/auth/forgot_password');
         }
 
         // Update password user
@@ -594,7 +703,7 @@ class Auth extends BaseController
         $this->db->table('user_token')->where('username', $username)->delete();
 
         session()->setFlashdata('message', 'Password berhasil diperbarui! Silakan masuk menggunakan kata sandi baru Anda.');
-        return redirect()->to('/auth');
+        return $this->formSuccessRedirect('/auth');
     }
 
     /**

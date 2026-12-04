@@ -304,6 +304,7 @@
                                 <a href="<?= base_url('auth/forgot_password') ?>" class="fs-13px text-decoration-none fw-bold" style="color: #ffd500;">Lupa Password?</a>
                             </div>
                         </div>
+                        <?= view('partials/turnstile_widget', ['sett_apps' => $sett_apps ?? null]) ?>
                         <div class="mb-20px">
                             <button type="submit" name="login" class="btn btn-success d-block w-100 h-45px btn-lg fw-bold"> LOGIN</button>
                         </div>

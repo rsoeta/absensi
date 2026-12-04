@@ -166,6 +166,8 @@
                             <label class="form-check-label fs-13px text-gray-400" for="showPass">Tampilkan Semua Password</label>
                         </div>
 
+                        <?= view('partials/turnstile_widget', ['sett_apps' => $sett_apps ?? null]) ?>
+
                         <div class="mb-20px">
                             <button type="submit" class="btn btn-success d-block w-100 h-45px btn-lg fw-bold">
                                 <i class="fa fa-check-circle me-1"></i> SIMPAN PASSWORD BARU
