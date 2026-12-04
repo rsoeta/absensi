@@ -156,7 +156,6 @@ jobs:
             --exclude='/public/assets/assets/img/izin/*' \
             --exclude='/public/assets/bukti_absen/*' \
             --exclude='/public/assets/audio/*' \
-            --exclude='/public/assets/downloads/*' \
             --exclude='/public/temp_doc/*' \
             --exclude='/temp_doc/*' \
             ./ /tmp/release_pkg/
