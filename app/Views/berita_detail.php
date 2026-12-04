@@ -26,6 +26,9 @@ $headingColor = ($luminance > 0.72)
 
 $logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
 $hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
+$logoPath = $hasCustomLogo
+    ? FCPATH . 'assets/img/logo/' . $logoFile
+    : FCPATH . 'assets/img/logo/default.png';
 $logoUrl = $hasCustomLogo
     ? base_url('assets/img/logo/' . rawurlencode($logoFile))
     : base_url('assets/img/logo/default.png');
@@ -36,6 +39,21 @@ $kontenBerita = trim((string) ($berita->isi ?? ''));
 if ($kontenBerita === '') {
     $kontenBerita = (string) ($berita->ringkasan ?? '');
 }
+
+$bannerFile = !empty($banner_landing) ? basename((string) $banner_landing) : '';
+if ($hasThumb) {
+    $ogImageUrl  = base_url('assets/img/landing/' . rawurlencode($thumbFile));
+    $ogImagePath = FCPATH . 'assets/img/landing/' . $thumbFile;
+} elseif ($bannerFile !== '' && is_file(FCPATH . 'assets/img/banner/' . $bannerFile)) {
+    $ogImageUrl  = base_url('assets/img/banner/' . rawurlencode($bannerFile));
+    $ogImagePath = FCPATH . 'assets/img/banner/' . $bannerFile;
+} elseif (is_file(FCPATH . 'assets/img/web/background-web.png')) {
+    $ogImageUrl  = base_url('assets/img/web/background-web.png');
+    $ogImagePath = FCPATH . 'assets/img/web/background-web.png';
+} else {
+    $ogImageUrl  = $logoUrl;
+    $ogImagePath = $logoPath;
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -44,6 +62,18 @@ if ($kontenBerita === '') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= esc($berita->judul) ?> - <?= esc($namaSekolah) ?></title>
+  <?= view('partials/og_meta', [
+      'ogTitle'       => $berita->judul . ' - ' . $namaSekolah,
+      'ogDescription' => !empty($berita->ringkasan) ? $berita->ringkasan : $kontenBerita,
+      'ogUrl'         => base_url('berita/' . (int) $berita->id),
+      'ogType'        => 'article',
+      'ogSiteName'    => $namaSekolah,
+      'ogImageUrl'    => $ogImageUrl,
+      'ogImagePath'   => $ogImagePath,
+      'ogImageAlt'    => $berita->judul,
+      'themeColor'    => $warnaUtama,
+      'publishedTime' => !empty($berita->tanggal) ? date('c', strtotime($berita->tanggal)) : '',
+  ]) ?>
   <link rel="icon" type="image/png" href="<?= esc($logoUrl, 'attr') ?>">
   <style>
     :root {

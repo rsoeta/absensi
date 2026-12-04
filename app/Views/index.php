@@ -36,14 +36,30 @@ $headingColor = ($luminance > 0.72)
 
 $logoFile = !empty($sett_apps->logo_sekolah) ? basename((string) $sett_apps->logo_sekolah) : '';
 $hasCustomLogo = ($logoFile !== '' && is_file(FCPATH . 'assets/img/logo/' . $logoFile));
+$logoPath = $hasCustomLogo
+    ? FCPATH . 'assets/img/logo/' . $logoFile
+    : FCPATH . 'assets/img/logo/default.png';
 $logoUrl = $hasCustomLogo
     ? base_url('assets/img/logo/' . rawurlencode($logoFile))
     : base_url('assets/img/logo/default.png');
 
 $bannerFile = !empty($banner_landing) ? basename((string) $banner_landing) : '';
-$bannerUrl = ($bannerFile !== '' && is_file(FCPATH . 'assets/img/banner/' . $bannerFile))
+$hasCustomBanner = ($bannerFile !== '' && is_file(FCPATH . 'assets/img/banner/' . $bannerFile));
+$hasDefaultBanner = is_file(FCPATH . 'assets/img/web/background-web.png');
+$bannerUrl = $hasCustomBanner
     ? base_url('assets/img/banner/' . rawurlencode($bannerFile))
     : base_url('assets/img/web/background-web.png');
+
+if ($hasCustomBanner) {
+    $ogImageUrl  = $bannerUrl;
+    $ogImagePath = FCPATH . 'assets/img/banner/' . $bannerFile;
+} elseif ($hasDefaultBanner) {
+    $ogImageUrl  = base_url('assets/img/web/background-web.png');
+    $ogImagePath = FCPATH . 'assets/img/web/background-web.png';
+} else {
+    $ogImageUrl  = $logoUrl;
+    $ogImagePath = $logoPath;
+}
 
 $hasMap = (isset($geo_setting->latitude, $geo_setting->longitude)
     && is_numeric($geo_setting->latitude)
@@ -125,6 +141,17 @@ if (!empty($galeri)) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title><?= esc($namaSekolah) ?></title>
+  <?= view('partials/og_meta', [
+      'ogTitle'       => $namaSekolah,
+      'ogDescription' => $tagline . ' - ' . $sejarahText,
+      'ogUrl'         => base_url('/'),
+      'ogType'        => 'website',
+      'ogSiteName'    => $namaSekolah,
+      'ogImageUrl'    => $ogImageUrl,
+      'ogImagePath'   => $ogImagePath,
+      'ogImageAlt'    => 'Banner ' . $namaSekolah,
+      'themeColor'    => $warnaUtama,
+  ]) ?>
   <!-- Sisipkan kode favicon dinamis di sini -->
   <?php if ($hasCustomLogo) : ?>
     <link rel="icon" type="image/png" href="<?= esc($logoUrl, 'attr') ?>">
