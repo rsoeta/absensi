@@ -112,15 +112,26 @@ class Siswa extends BaseController
             'level_id' => 4
         ]);
 
-        $image_name = $nisn . '_' . str_replace(' ', '_', $nama_siswa) . '.png';
-        $qrData = file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nisn));
-        file_put_contents(FCPATH . 'assets/img/qr/siswa/' . $image_name, $qrData);
+        $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $nama_siswa);
+        $image_name = $nisn . '_' . $safeNama . '.png';
+        $qrDir = FCPATH . 'assets/img/qr/siswa/';
+        if (!is_dir($qrDir)) {
+            mkdir($qrDir, 0755, true);
+        }
+        $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nisn));
+        if ($qrData !== false) {
+            file_put_contents($qrDir . $image_name, $qrData);
+        }
 
         $photoName = 'default.png';
         $file = $this->request->getFile('photo');
         if ($file && $file->isValid() && !$file->hasMoved()) {
+            $photoDir = FCPATH . 'assets/img/siswa/';
+            if (!is_dir($photoDir)) {
+                mkdir($photoDir, 0755, true);
+            }
             $photoName = $file->getRandomName();
-            $file->move(FCPATH . 'assets/img/siswa', $photoName);
+            $file->move($photoDir, $photoName);
         }
 
         $this->db->table('siswa')->insert([
@@ -236,9 +247,16 @@ class Siswa extends BaseController
             if ($row->qr_code && file_exists(FCPATH . 'assets/img/qr/siswa/' . $row->qr_code)) {
                 unlink(FCPATH . 'assets/img/qr/siswa/' . $row->qr_code);
             }
-            $image_name = $nisn . '_' . str_replace(' ', '_', $nama_siswa) . '.png';
-            $qrData = file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nisn));
-            file_put_contents(FCPATH . 'assets/img/qr/siswa/' . $image_name, $qrData);
+            $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $nama_siswa);
+            $image_name = $nisn . '_' . $safeNama . '.png';
+            $qrDir = FCPATH . 'assets/img/qr/siswa/';
+            if (!is_dir($qrDir)) {
+                mkdir($qrDir, 0755, true);
+            }
+            $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nisn));
+            if ($qrData !== false) {
+                file_put_contents($qrDir . $image_name, $qrData);
+            }
         }
 
         $photoName = $this->request->getPost('photo_lama');
@@ -274,8 +292,12 @@ class Siswa extends BaseController
             if ($photoName && $photoName != 'default.png' && file_exists(FCPATH . 'assets/img/siswa/' . $photoName)) {
                 unlink(FCPATH . 'assets/img/siswa/' . $photoName);
             }
+            $photoDir = FCPATH . 'assets/img/siswa/';
+            if (!is_dir($photoDir)) {
+                mkdir($photoDir, 0755, true);
+            }
             $photoName = $file->getRandomName();
-            $file->move(FCPATH . 'assets/img/siswa', $photoName);
+            $file->move($photoDir, $photoName);
 
             // --- KUNCI UTAMA: Reset Face Descriptor karena Admin mengunggah foto baru ---
             $updateData['face_descriptor'] = null;

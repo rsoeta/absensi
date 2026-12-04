@@ -82,16 +82,27 @@ class Guru extends BaseController
         ]);
 
         // Generate QR Code via API & Save Local
-        $image_name = $nip . '_' . str_replace(' ', '_', $nama_guru) . '.png';
-        $qrData = file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nip));
-        file_put_contents(FCPATH . 'assets/img/qr/guru/' . $image_name, $qrData);
+        $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $nama_guru);
+        $image_name = $nip . '_' . $safeNama . '.png';
+        $qrDir = FCPATH . 'assets/img/qr/guru/';
+        if (!is_dir($qrDir)) {
+            mkdir($qrDir, 0755, true);
+        }
+        $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nip));
+        if ($qrData !== false) {
+            file_put_contents($qrDir . $image_name, $qrData);
+        }
 
         // Upload Photo
         $photoName = 'default.png';
         $file = $this->request->getFile('photo');
         if ($file && $file->isValid() && !$file->hasMoved()) {
+            $photoDir = FCPATH . 'assets/img/guru/';
+            if (!is_dir($photoDir)) {
+                mkdir($photoDir, 0755, true);
+            }
             $photoName = $file->getRandomName();
-            $file->move(FCPATH . 'assets/img/guru', $photoName);
+            $file->move($photoDir, $photoName);
         }
 
         $this->db->table('guru')->insert([
@@ -172,9 +183,16 @@ class Guru extends BaseController
             if ($row->qr_code && file_exists(FCPATH . 'assets/img/qr/guru/' . $row->qr_code)) {
                 unlink(FCPATH . 'assets/img/qr/guru/' . $row->qr_code);
             }
-            $image_name = $nip . '_' . str_replace(' ', '_', $nama_guru) . '.png';
-            $qrData = file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nip));
-            file_put_contents(FCPATH . 'assets/img/qr/guru/' . $image_name, $qrData);
+            $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $nama_guru);
+            $image_name = $nip . '_' . $safeNama . '.png';
+            $qrDir = FCPATH . 'assets/img/qr/guru/';
+            if (!is_dir($qrDir)) {
+                mkdir($qrDir, 0755, true);
+            }
+            $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($nip));
+            if ($qrData !== false) {
+                file_put_contents($qrDir . $image_name, $qrData);
+            }
         }
 
         // Update Photo
@@ -198,8 +216,12 @@ class Guru extends BaseController
             if ($photoName && $photoName != 'default.png' && file_exists(FCPATH . 'assets/img/guru/' . $photoName)) {
                 unlink(FCPATH . 'assets/img/guru/' . $photoName);
             }
+            $photoDir = FCPATH . 'assets/img/guru/';
+            if (!is_dir($photoDir)) {
+                mkdir($photoDir, 0755, true);
+            }
             $photoName = $file->getRandomName();
-            $file->move(FCPATH . 'assets/img/guru', $photoName);
+            $file->move($photoDir, $photoName);
 
             // --- KUNCI UTAMA: Reset Face Descriptor karena Admin mengunggah foto baru ---
             $updateData['face_descriptor'] = null;
@@ -429,12 +451,15 @@ class Guru extends BaseController
             ]);
 
             // Generate QR Code via API
-            $image_name = $value . '_' . str_replace(' ', '_', $nama_guru[$key]) . '.png';
-            $qrData = file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($value));
+            $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $nama_guru[$key]);
+            $image_name = $value . '_' . $safeNama . '.png';
+            $qrData = @file_get_contents('https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=' . urlencode($value));
 
             $qrPath = FCPATH . 'assets/img/qr/guru/';
-            if (!is_dir($qrPath)) mkdir($qrPath, 0777, true);
-            file_put_contents($qrPath . $image_name, $qrData);
+            if (!is_dir($qrPath)) mkdir($qrPath, 0755, true);
+            if ($qrData !== false) {
+                file_put_contents($qrPath . $image_name, $qrData);
+            }
 
             // Insert Data Guru
             $this->db->table('guru')->insert([

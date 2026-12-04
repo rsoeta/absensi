@@ -85,8 +85,12 @@ class Izin_sakit extends BaseController
         $file = $this->request->getFile('photo');
         // ... sisa kode di bawahnya biarkan sama persis ...
         if ($file && $file->isValid() && !$file->hasMoved()) {
+            $izinDir = FCPATH . 'assets/img/izin/';
+            if (!is_dir($izinDir)) {
+                mkdir($izinDir, 0755, true);
+            }
             $photo = $file->getRandomName();
-            $file->move(FCPATH . 'assets/img/izin', $photo);
+            $file->move($izinDir, $photo);
         }
 
         $this->db->table('izin_sakit')->insert([
@@ -164,8 +168,12 @@ class Izin_sakit extends BaseController
 
         $file = $this->request->getFile('photo');
         if ($file && $file->isValid() && !$file->hasMoved()) {
+            $izinDir = FCPATH . 'assets/img/izin/';
+            if (!is_dir($izinDir)) {
+                mkdir($izinDir, 0755, true);
+            }
             $photo = $file->getRandomName();
-            $file->move(FCPATH . 'assets/img/izin', $photo);
+            $file->move($izinDir, $photo);
 
             // Hapus foto lama jika ada update foto baru
             if ($row->photo && file_exists(FCPATH . 'assets/img/izin/' . $row->photo)) {

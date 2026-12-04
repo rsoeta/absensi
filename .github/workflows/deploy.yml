@@ -260,7 +260,7 @@ jobs:
             DEPLOY_DIR="$1"
             cd "$DEPLOY_DIR"
 
-            mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/temp_doc temp_doc public/assets/img/banner public/assets/img/landing
+            mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/temp_doc temp_doc public/assets/img/banner public/assets/img/landing public/assets/img/logo public/assets/img/guru public/assets/img/pegawai public/assets/img/siswa public/assets/img/user public/assets/img/qr/guru public/assets/img/qr/pegawai public/assets/img/qr/siswa public/assets/img/absen public/assets/img/izin public/assets/assets/img/izin public/assets/img/kartu public/assets/bukti_absen
 
             if [ -f .env ]; then
               chmod 600 .env

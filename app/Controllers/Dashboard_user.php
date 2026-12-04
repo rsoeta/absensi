@@ -292,7 +292,11 @@ class Dashboard_user extends BaseController
                             $dataURL = str_replace(' ', '+', $dataURL);
                             $image = base64_decode($dataURL);
                             $filename = $id_user . '-' . date('YmdHis') . '-pulang.png';
-                            file_put_contents(FCPATH . 'assets/bukti_absen/' . $filename, $image);
+                            $buktiDir = FCPATH . 'assets/bukti_absen/';
+                            if (!is_dir($buktiDir)) {
+                                mkdir($buktiDir, 0755, true);
+                            }
+                            file_put_contents($buktiDir . $filename, $image);
                         }
 
                         $datatoupdate = [
@@ -318,7 +322,11 @@ class Dashboard_user extends BaseController
                     $dataURL = str_replace(' ', '+', $dataURL);
                     $image = base64_decode($dataURL);
                     $filename = $id_user . '-' . date('YmdHis') . '-masuk.png';
-                    file_put_contents(FCPATH . 'assets/bukti_absen/' . $filename, $image);
+                    $buktiDir = FCPATH . 'assets/bukti_absen/';
+                    if (!is_dir($buktiDir)) {
+                        mkdir($buktiDir, 0755, true);
+                    }
+                    file_put_contents($buktiDir . $filename, $image);
                 }
 
                 $dataabsentoinsert = [
