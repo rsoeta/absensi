@@ -83,8 +83,13 @@
                 }
                 await new Promise(function(r) { setTimeout(r, 350); });
 
+                window.scrollTo(0, 0);
                 var canvas = await html2canvas(element, {
                     scale: 3,
+                    width: 480,
+                    height: 300,
+                    scrollX: 0,
+                    scrollY: 0,
                     useCORS: true,
                     backgroundColor: null
                 });

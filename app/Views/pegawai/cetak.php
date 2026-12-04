@@ -1,73 +1,98 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 
 <head>
-	<meta charset='UTF-8'>
-	<title>Cetak Kartu Pegawai</title>
-	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
-	<style>
-		@media print {
-			* {
-				-webkit-print-color-adjust: exact;
-			}
-		}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cetak Kartu Pegawai - <?= esc($nama_pegawai ?? '') ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 24px 16px;
+            background: #F1F5F9;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
 
-		@page {
-			width: 21cm;
-			min-height: 29.7cm;
-			padding: 2cm;
-			margin: 1cm auto;
-			border: 1px #D3D3D3 solid;
-			border-radius: 5px;
-			background: white;
-			box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
-		}
+        .print-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 10px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
 
-		table {
-			border-spacing: 0px;
-		}
+        .btn-tool {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
 
-		th,
-		td {
-			padding: 0px;
-		}
-	</style>
+        .btn-print {
+            background: #00703C;
+            color: #FFFFFF;
+        }
+
+        .btn-close-win {
+            background: #E2E8F0;
+            color: #1E293B;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 12mm;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
 </head>
 
-<body onload='window.print()' style="font-size: 12px;margin-top:0;position:absolute;">
-	<div class="card border" style="width: 30rem; float:left; margin:10px; padding:10px">
-		<p style="margin-top: 10px; right:30px; position: absolute; font-family: Cambria; font-size: 18px; text-transform: uppercase;"><strong><?= $sett_apps->nama_sekolah ?></strong></p>
-		<p style="margin-top: 30px; right:30px; position: absolute; font-family: Cambria; font-size: 25px;"><strong>KARTU PEGAWAI</strong></p>
-		<table style="margin-top: 110px; position: absolute; right:130px; text-align: right; font-family: Cambria; font-size: 12px;">
-			<tr>
-				<td>NIP</td>
-			</tr>
-			<tr>
-				<td><?= $nip ?></td>
-			</tr>
-			<tr>
-				<td>Nama</td>
-			</tr>
-			<tr>
-				<?php $arr = explode(' ', trim($nama_pegawai)); ?>
-				<td><strong style="font-size: 12px;"><?= $arr[0] ?? '' ?> <?= $arr[1] ?? '' ?></strong></td>
-			</tr>
-			<tr>
-				<td>Tempat, Tanggal lahir</td>
-			</tr>
-			<tr>
-				<td><?= $tempat_lahir ?>, <?= $tanggal_lahir ?></td>
-			</tr>
-		</table>
-		<p style="font-family:Verdana; right:50px; margin-top: 243px; text-align:right; padding-left: 10px;font-size: 8px; position: absolute;">Alamat Sekolah : <?= $sett_apps->alamat_sekolah ?> </p>
+<body onload="window.print()">
+    <div class="print-toolbar no-print">
+        <button type="button" class="btn-tool btn-print" onclick="window.print()">Cetak Kartu</button>
+        <button type="button" class="btn-tool btn-close-win" onclick="window.close()">Tutup</button>
+    </div>
 
-		<img class="card-img-top" src="<?= base_url('assets/img/kartu/birunom.png') ?>" alt="Card image cap">
-
-		<?php $foto_tampil = empty($photo) ? 'default.png' : $photo; ?>
-		<img style="border: 1px solid #ffffff;position: absolute;right: 30px;margin-top: 115px; object-fit:cover;" src="<?= base_url('assets/img/pegawai/' . $foto_tampil) ?>" width="85px" height="100px">
-		<img style="position: absolute;margin-left: 60px;margin-top: 125px;" src="<?= base_url('assets/img/qr/pegawai/' . $qr_code) ?>" width="120px" height="120px">
-		<img style="position: absolute;margin-left: 20px;margin-top: 20px;" src="<?= base_url('assets/img/logo/' . $sett_apps->logo_sekolah) ?>" width="65.5px" height="75.5px">
-	</div>
+    <?= view('partials/kartu_siswa_card', [
+        'sett_apps' => $sett_apps ?? null,
+        'card'      => [
+            'role_title'    => 'KARTU PEGAWAI',
+            'id_label'      => 'NIP',
+            'id_value'      => $nip ?? '',
+            'nama'          => $nama_pegawai ?? '',
+            'tempat_lahir'  => $tempat_lahir ?? '',
+            'tanggal_lahir' => $tanggal_lahir ?? '',
+            'alamat'        => $alamat ?? '',
+            'photo'         => $photo ?? '',
+            'photo_folder'  => 'pegawai',
+            'qr_code'       => $qr_code ?? '',
+            'qr_folder'     => 'pegawai',
+        ],
+    ]) ?>
 </body>
 
 </html>

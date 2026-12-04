@@ -100,8 +100,13 @@
                     text: `Memfoto kartu ke-${i + 1} dari ${cards.length}...`
                 });
 
+                window.scrollTo(0, 0);
                 let canvas = await html2canvas(card, {
                     scale: 3,
+                    width: 480,
+                    height: 300,
+                    scrollX: 0,
+                    scrollY: 0,
                     useCORS: true,
                     backgroundColor: null
                 });

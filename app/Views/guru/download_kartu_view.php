@@ -1,118 +1,80 @@
+<?php
+$guruNip       = $nip ?? ($guru->nip ?? '');
+$guruNama      = $nama_guru ?? ($guru->nama_guru ?? '');
+$guruTempat    = $tempat_lahir ?? ($guru->tempat_lahir ?? '');
+$guruTanggal   = $tanggal_lahir ?? ($guru->tanggal_lahir ?? '');
+$guruAlamat    = $alamat ?? ($guru->alamat ?? '');
+$guruPhoto     = $photo ?? ($guru->photo ?? '');
+$guruQr        = $qr_code ?? ($guru->qr_code ?? '');
+$safeName      = preg_replace('/[^A-Za-z0-9_\-]/', '_', (string) $guruNama);
+$downloadFile  = 'Kartu_Guru_' . $safeName . '_' . $guruNip . '.png';
+?>
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
-    <meta charset='UTF-8'>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Download Kartu - <?= $guru->nama_guru ?></title>
-
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
-
-    <!-- Load library untuk merender HTML ke Gambar dan SweetAlert2 -->
+    <title>Download Kartu Guru - <?= esc($guruNama) ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
     <style>
         body {
-            background-color: #f4f6f9;
+            background-color: #F8FAF9;
             margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
         }
 
-        /* Container Pembungkus Kartu */
         #kartu-container {
-            /* Kita posisikan di pojok dan kita timpa dengan z-index minus agar tidak terlihat user */
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: -10;
-            padding: 20px;
-            background: #fff;
-            /* Pastikan background kanvas putih bersih */
-        }
-
-        /* Desain asli cetak.php Anda */
-        .kartu-siswa {
-            width: 30rem;
-            position: relative;
-            padding: 10px;
-            border: 1px #D3D3D3 solid;
-            border-radius: 5px;
-            background: white;
-        }
-
-        .kartu-siswa table {
-            border-spacing: 0px;
-        }
-
-        .kartu-siswa th,
-        .kartu-siswa td {
-            padding: 0px;
+            padding: 16px;
+            background: transparent;
         }
     </style>
 </head>
 
 <body>
-
-    <?php
-    // Logika Fallback Foto Profil
-    $foto_tampil = empty($guru->photo) ? base_url('assets/img/icon/default.png') : base_url('assets/img/guru/' . $guru->photo);
-
-    // Logika Fallback QR Code
-    $qr_path = FCPATH . 'assets/img/qr/guru/' . $guru->qr_code;
-    if (empty($guru->qr_code) || !file_exists($qr_path)) {
-        // Jika file fisik tidak ada, generate langsung via API menggunakan NIP
-        $qr_tampil = "https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=" . urlencode($guru->nip);
-    } else {
-        $qr_tampil = base_url('assets/img/qr/guru/' . $guru->qr_code);
-    }
-    ?>
-
-    <!-- Elemen Tersembunyi untuk difoto oleh html2canvas -->
     <div id="kartu-container">
-        <div id="capture-area" class="card kartu-siswa border">
-            <p style="color: white; margin-top: 13px; right:50px; position: absolute;font-family: Cambria;font-size: 15px;"><strong>MAJELIS PENDIDIKAN DASAR DAN MENENGAH</strong></p>
-            <p style="color: white; margin-top: 30px; right:100px; position: absolute;font-family: Cambria;font-size: 16px;"><strong>MUHAMMADIYAH PAKENJENG</strong></p>
-            <p style="color: white; margin-top: 50px; right:80px; position: absolute;font-family: Cambria;font-size: 14px;text-transform: uppercase;"><strong><?= $sett_apps->nama_sekolah ?></strong></p>
-            <p style="margin-top: 90px; right:130px; position: absolute;font-family: Cambria;font-size: 20px;"><strong>KARTU GURU</strong></p>
-
-            <table style="margin-top: 130px; position: absolute; right:130px; text-align: right; font-family: Cambria;font-size: 12px;">
-                <tr>
-                    <td>NIP</td>
-                </tr>
-                <tr>
-                    <td><?= $guru->nip ?></td>
-                </tr>
-                <tr>
-                    <td>Nama</td>
-                </tr>
-                <tr>
-                    <td><strong style="font-size: 10px;"><?= $guru->nama_guru ?></strong></td>
-                </tr>
-                <tr>
-                    <td>Tempat, Tanggal lahir</td>
-                </tr>
-                <tr>
-                    <td><?= $guru->tempat_lahir ?>, <?= $guru->tanggal_lahir ?></td>
-                </tr>
-                <tr>
-                    <td>Alamat, <?= $guru->alamat ?></td>
-                </tr>
-            </table>
-
-            <p style="font-family:Verdana; right:50px; margin-top: 256px; text-align:right; padding-left: 10px;font-size: 8px; position: absolute;">Alamat Sekolah : <?= $sett_apps->alamat_sekolah ?> </p>
-
-            <img class="card-img-top" src="<?= base_url('assets/img/kartu/birunom.png') ?>" style="width: 100%; border-radius: 5px;">
-
-            <img style="border: 1px solid #ffffff;position: absolute;right: 30px;margin-top: 130px; object-fit:cover;" src="<?= $foto_tampil ?>" width="85px" height="100px">
-            <img style="position: absolute;margin-left: 35px;margin-top: 130px;" src="<?= $qr_tampil ?>" width="120px" height="120px">
-            <img style="position: absolute;margin-left: 30px;margin-top: 10px;" src="<?= base_url('assets/img/logo/' . $sett_apps->logo_sekolah) ?>" width="65px" height="65px">
-        </div>
+        <?= view('partials/kartu_siswa_card', [
+            'sett_apps' => $sett_apps ?? null,
+            'card'      => [
+                'card_id'       => 'capture-area',
+                'role_title'    => 'KARTU GURU',
+                'id_label'      => 'NIP',
+                'id_value'      => $guruNip,
+                'nama'          => $guruNama,
+                'tempat_lahir'  => $guruTempat,
+                'tanggal_lahir' => $guruTanggal,
+                'alamat'        => $guruAlamat,
+                'photo'         => $guruPhoto,
+                'photo_folder'  => 'guru',
+                'qr_code'       => $guruQr,
+                'qr_folder'     => 'guru',
+            ],
+        ]) ?>
     </div>
 
-    <!-- Script Proses Otomatis -->
     <script>
-        window.onload = function() {
-            // Tampilkan loading screen agar pengguna tahu sedang ada proses
+        function waitForImages(container) {
+            var imgs = container.querySelectorAll('img');
+            var promises = [];
+            imgs.forEach(function(img) {
+                if (img.complete) return;
+                promises.push(new Promise(function(resolve) {
+                    img.addEventListener('load', resolve, { once: true });
+                    img.addEventListener('error', resolve, { once: true });
+                }));
+            });
+            return Promise.all(promises);
+        }
+
+        window.onload = async function() {
             Swal.fire({
                 title: 'Sedang Mengunduh...',
                 text: 'Mempersiapkan Kartu Guru Resolusi Tinggi',
@@ -123,42 +85,52 @@
                 }
             });
 
-            // Beri jeda 800ms agar semua gambar (logo, background, foto) termuat sempurna
-            setTimeout(function() {
+            try {
                 var element = document.getElementById('capture-area');
+                await waitForImages(element);
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                await new Promise(function(r) { setTimeout(r, 350); });
 
-                // Eksekusi html2canvas dengan skala 3 agar resolusinya tajam (HD)
-                html2canvas(element, {
+                window.scrollTo(0, 0);
+                var canvas = await html2canvas(element, {
                     scale: 3,
-                    useCORS: true, // Wajib true agar gambar API/URL luar bisa dirender
-                    backgroundColor: '#ffffff'
-                }).then(function(canvas) {
-
-                    // Ekstrak canvas jadi file format PNG
-                    var imgData = canvas.toDataURL("image/png");
-
-                    // Simulasikan klik link untuk memicu auto-download
-                    var link = document.createElement('a');
-                    link.download = 'Kartu_Guru_<?= str_replace(" ", "_", $guru->nama_guru) ?>_<?= $guru->nip ?>.png';
-                    link.href = imgData;
-
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-
-                    // Konfirmasi berhasil lalu tutup tab
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil!',
-                        text: 'Kartu siap digunakan.',
-                        timer: 1500,
-                        showConfirmButton: false,
-                        width: '300px'
-                    }).then(() => {
-                        window.close(); // Tutup tab secara otomatis
-                    });
+                    width: 480,
+                    height: 300,
+                    scrollX: 0,
+                    scrollY: 0,
+                    useCORS: true,
+                    backgroundColor: null
                 });
-            }, 800);
+
+                var imgData = canvas.toDataURL('image/png');
+                var link = document.createElement('a');
+                link.download = <?= json_encode($downloadFile) ?>;
+                link.href = imgData;
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: 'Kartu siap digunakan.',
+                    timer: 1500,
+                    showConfirmButton: false,
+                    width: '300px'
+                });
+                window.close();
+            } catch (err) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Mengunduh',
+                    text: 'Silakan muat ulang halaman atau gunakan fitur Cetak Kartu.',
+                    confirmButtonColor: '#00703C',
+                    width: '350px'
+                });
+            }
         };
     </script>
 </body>

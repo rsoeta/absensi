@@ -1,74 +1,129 @@
+<?php $listPegawai = $pegawai_data ?? $siswa ?? []; ?>
 <!DOCTYPE html>
-<html>
+<html lang="id">
 
 <head>
-	<meta charset='UTF-8'>
-	<title>Cetak Kartu Pegawai Massal</title>
-	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
-	<style>
-		@media print {
-			* {
-				-webkit-print-color-adjust: exact;
-			}
-		}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cetak Kartu Pegawai Massal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px 14px;
+            background: #F1F5F9;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+        }
 
-		@page {
-			width: 21cm;
-			min-height: 29.7cm;
-			padding: 2cm;
-			margin: 1cm auto;
-			border: 1px #D3D3D3 solid;
-			border-radius: 5px;
-			background: white;
-			box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
-		}
+        .print-toolbar {
+            max-width: 980px;
+            margin: 0 auto 18px auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 10px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
 
-		table {
-			border-spacing: 0px;
-		}
+        .toolbar-info {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1E293B;
+        }
 
-		th,
-		td {
-			padding: 0px;
-		}
-	</style>
+        .toolbar-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-tool {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-print {
+            background: #00703C;
+            color: #FFFFFF;
+        }
+
+        .btn-close-win {
+            background: #E2E8F0;
+            color: #1E293B;
+        }
+
+        .cards-grid {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            justify-content: center;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .cards-grid {
+                max-width: none;
+                gap: 10px;
+            }
+        }
+    </style>
 </head>
 
-<body onload='window.print()' style="font-size: 12px;margin-top:0;position:absolute;">
-	<?php foreach ($siswa as $s) : ?>
-		<div class="card border" style="width: 30rem; float:left; margin:10px; padding:10px">
-			<p style="margin-top: 10px; right:30px; position: absolute; font-family: Cambria; font-size: 18px; text-transform: uppercase;"><strong><?= $sett_apps->nama_sekolah ?></strong></p>
-			<p style="margin-top: 30px; right:30px; position: absolute; font-family: Cambria; font-size: 25px;"><strong>KARTU PEGAWAI</strong></p>
-			<table style="margin-top: 110px; position: absolute; right:130px; text-align: right; font-family: Cambria; font-size: 12px;">
-				<tr>
-					<td>NIP</td>
-				</tr>
-				<tr>
-					<td><?= $s->nip ?></td>
-				</tr>
-				<tr>
-					<td>Nama</td>
-				</tr>
-				<tr>
-					<td><strong style="font-size: 12px;"><?= $s->nama_pegawai ?></strong></td>
-				</tr>
-				<tr>
-					<td>Tempat, Tanggal lahir</td>
-				</tr>
-				<tr>
-					<td><?= $s->tempat_lahir ?>, <?= $s->tanggal_lahir ?></td>
-				</tr>
-			</table>
-			<p style="font-family:Verdana; right:50px; margin-top: 243px; text-align:right; padding-left: 10px;font-size: 8px; position: absolute;">Alamat Sekolah : <?= $sett_apps->alamat_sekolah ?> </p>
+<body onload="window.print()">
+    <div class="print-toolbar no-print">
+        <div class="toolbar-info">Total Kartu Dicetak: <?= count($listPegawai) ?> Pegawai</div>
+        <div class="toolbar-actions">
+            <button type="button" class="btn-tool btn-print" onclick="window.print()">Cetak Semua</button>
+            <button type="button" class="btn-tool btn-close-win" onclick="window.close()">Tutup</button>
+        </div>
+    </div>
 
-			<img class="card-img-top" src="<?= base_url('assets/img/kartu/birunom.png') ?>">
-
-			<?php $foto_tampil = empty($s->photo) ? 'default.png' : $s->photo; ?>
-			<img style="border: 1px solid #ffffff;position: absolute;right: 30px;margin-top: 115px; object-fit:cover;" src="<?= base_url('assets/img/pegawai/' . $foto_tampil) ?>" width="85px" height="100px">
-			<img style="position: absolute;margin-left: 60px;margin-top: 125px;" src="<?= base_url('assets/img/qr/pegawai/' . $s->qr_code) ?>" width="120px" height="120px">
-			<img style="position: absolute;margin-left: 20px;margin-top: 20px;" src="<?= base_url('assets/img/logo/' . $sett_apps->logo_sekolah) ?>" width="65.5px" height="75.5px">
-		</div>
-	<?php endforeach; ?>
+    <div class="cards-grid">
+        <?php foreach ($listPegawai as $p) : ?>
+            <?= view('partials/kartu_siswa_card', [
+                'sett_apps' => $sett_apps ?? null,
+                'card'      => [
+                    'role_title'    => 'KARTU PEGAWAI',
+                    'id_label'      => 'NIP',
+                    'id_value'      => $p->nip ?? '',
+                    'nama'          => $p->nama_pegawai ?? '',
+                    'tempat_lahir'  => $p->tempat_lahir ?? '',
+                    'tanggal_lahir' => $p->tanggal_lahir ?? '',
+                    'alamat'        => $p->alamat ?? '',
+                    'photo'         => $p->photo ?? '',
+                    'photo_folder'  => 'pegawai',
+                    'qr_code'       => $p->qr_code ?? '',
+                    'qr_folder'     => 'pegawai',
+                ],
+            ]) ?>
+        <?php endforeach; ?>
+    </div>
 </body>
 
 </html>

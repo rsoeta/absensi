@@ -406,7 +406,7 @@ if ($qrFile !== '' && is_file(FCPATH . 'assets/img/qr/' . $qrFolder . '/' . $qrF
         <div class="mia-id-head-text">
             <div class="mia-id-app-label"><?= esc($namaAplikasi) ?></div>
             <h2 class="mia-id-school-name"><?= esc($namaSekolah) ?></h2>
-            <div class="mia-id-sub">Sistem Presensi &amp; Kartu Pelajar Digital</div>
+            <div class="mia-id-sub">Sistem Presensi &amp; <?= $photoFolder === 'siswa' ? 'Kartu Pelajar Digital' : 'Kartu Identitas Digital' ?></div>
         </div>
     </div>
 
